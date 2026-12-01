@@ -62,7 +62,7 @@ test('1 · handoff: wizard step, inputs, drafts, cached computation and selectio
   const b = await device(browser, 'Tablet B', { width: 1024, height: 1366 });
   await open(b.page, ws, '', 'Tablet B');
   const card = b.page.getByRole('dialog', { name: 'Resume where you left off' });
-  await expect(card).toContainText('From Laptop A');
+  await expect(card.locator('.slip-route')).toContainText('Laptop A');
   await expect(card).toContainText('step 3/4');
   await expect(card.getByRole('heading')).toHaveText('You were editing Q3 Revenue — APAC, at step 3 of 4 (Configure) of adding a widget, with 1 unsaved change.');
   await card.getByRole('button', { name: 'Resume exactly' }).click();

@@ -32,14 +32,14 @@ import type {
   SyncResponse,
 } from '../shared/types';
 import { mergeWorkflow } from '../shared/workflow';
-import { deviceKind, getDevice, uid, type DeviceInfo } from './device';
+import { PROFILE, deviceKind, getDevice, pkey, uid, type DeviceInfo } from './device';
 import { translateUi } from './translate';
 
 class ResumeDB extends Dexie {
   ops!: Table<DocOp, string>;
   kv!: Table<{ key: string; value: unknown }, string>;
   constructor(ws: string) {
-    super(`resume-${ws}`);
+    super(PROFILE ? `resume-${PROFILE}-${ws}` : `resume-${ws}`);
     this.version(1).stores({ ops: 'id', kv: 'key' });
   }
 }
@@ -104,6 +104,8 @@ export class Engine {
   restore: RestoreInfo | null = null;
   navRequest: NavState | null = null;
   highlights: Record<string, number> = {};
+  /** Last capture time per layer (L1–L7): drives the layer lights in the top bar. */
+  pulses: Record<string, number> = {};
   labels: Record<string, string> = { seed: 'Seed data', server: 'Server' };
 
   private version = 0;
@@ -181,19 +183,19 @@ export class Engine {
       this.roleChangedAt = role.changedAt;
     }
     this.dismissed = (m.get('dismissed') as string) ?? null;
-    this.uncleanShutdown = localStorage.getItem(`resume.open.${this.ws}`) === '1';
+    this.uncleanShutdown = localStorage.getItem(pkey(`resume.open.${this.ws}`)) === '1';
     const own = m.get('session') as SessionSnapshot | undefined;
     if (own) {
       this.session = { ...own, deviceLabel: this.device.label, deviceKind: this.kind };
       this.bootSession = structuredClone(own);
     }
-    localStorage.setItem(`resume.open.${this.ws}`, '1');
+    localStorage.setItem(pkey(`resume.open.${this.ws}`), '1');
     this.log('engine', `Booted: ${ops.length} ops, ${this.pending.length} unsynced, ${this.outbox.length} queued actions${this.uncleanShutdown ? ', previous session ended unexpectedly' : ''}`);
 
     const flush = () => {
       if (this.crashed) return;
       void this.persistNow();
-      localStorage.setItem(`resume.open.${this.ws}`, '0');
+      localStorage.setItem(pkey(`resume.open.${this.ws}`), '0');
     };
     window.addEventListener('pagehide', flush);
     const onVisible = () => {
@@ -214,7 +216,7 @@ export class Engine {
 
     // Multi-tab: tabs of the same device share IndexedDB; this channel keeps them live.
     if ('BroadcastChannel' in window) {
-      this.channel = new BroadcastChannel(`resume-${this.ws}`);
+      this.channel = new BroadcastChannel(pkey(`resume-${this.ws}`));
       this.channel.onmessage = (e: MessageEvent) => this.onTabMessage(e.data);
     }
 
@@ -344,6 +346,7 @@ export class Engine {
     this.mat = null;
     void this.db.ops.put(op);
     this.lastActivity = Date.now();
+    this.pulses.L1 = Date.now();
     this.broadcast({ type: 'ops', ops: [op] });
     void this.db.kv.put({ key: 'pendingIds', value: this.pending.map((o) => o.id) });
     this.log('L1', `${target}.${field} = ${JSON.stringify(op.value).slice(0, 40)}`);
@@ -384,8 +387,17 @@ export class Engine {
     next.hlc = this.clock.tick();
     next.deviceLabel = this.device.label;
     next.deviceKind = this.kind;
+    const prev = this.session;
     this.session = scrubValue(next);
     this.lastActivity = Date.now();
+    const changed = (k: keyof SessionSnapshot) => JSON.stringify(prev[k]) !== JSON.stringify(this.session[k]);
+    const now = Date.now();
+    if (changed('drafts')) this.pulses.L2 = now;
+    if (changed('workflow')) this.pulses.L3 = now;
+    if (changed('ui')) this.pulses.L4 = now;
+    if (changed('nav')) this.pulses.L5 = now;
+    if (changed('compute')) this.pulses.L6 = now;
+    if (changed('action')) this.pulses.L7 = now;
     this.broadcast({ type: 'session', session: this.session, tab: this.tabId });
     this.sessionSeq += 1;
     if (msg) this.log(layer, msg);
@@ -438,6 +450,7 @@ export class Engine {
   queueIntent(i: Pick<Intent, 'type' | 'dashId' | 'widgetId' | 'payload' | 'assumes' | 'needs'>) {
     const intent: Intent = { ...i, key: uid('in_'), createdAt: Date.now(), device: this.device.id, status: 'pending' };
     this.outbox.push(scrubValue(intent));
+    this.pulses.L7 = Date.now();
     this.lastActivity = Date.now();
     this.log('L7', `Queued ${i.type}${this.isOnline() ? '' : ' (offline: will run on reconnect)'}`);
     this.schedulePersist();
@@ -673,7 +686,7 @@ export class Engine {
         if (mode === 'remote') {
           const wf = mergeWorkflow(s.workflow, snap.workflow);
           s.workflow = wf.branched ? snap.workflow : wf.result;
-          if (snap.workflow) wfNote = wf.branched ? `Workflow branched (${wf.reason}); used ${snap.deviceLabel}'s` : `Workflow: ${wf.reason}`;
+          if (snap.workflow) wfNote = wf.branched ? `Wizards differed (${wf.reason}); used ${snap.deviceLabel}'s` : `Wizard: ${wf.reason}`;
           s.drafts = { ...s.drafts, ...snap.drafts };
           s.compute = { ...s.compute, ...snap.compute };
           s.action = snap.action ?? s.action;
@@ -717,6 +730,12 @@ export class Engine {
     this.notify();
   }
 
+  /** Navigate programmatically (used by the scripted /demo page). */
+  goTo(path: string) {
+    this.navRequest = { path, stack: [...(this.session.nav?.stack ?? []), path].slice(-8) };
+    this.notify();
+  }
+
   consumeNavRequest(): NavState | null {
     const n = this.navRequest;
     this.navRequest = null;
@@ -755,7 +774,7 @@ export class Engine {
     this.crashed = true;
     this.dispose();
     this.db.close();
-    await Dexie.delete(`resume-${this.ws}`);
+    await Dexie.delete(PROFILE ? `resume-${PROFILE}-${this.ws}` : `resume-${this.ws}`);
     location.reload();
   }
   async setRole(role: Role) {

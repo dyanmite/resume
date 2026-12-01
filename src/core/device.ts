@@ -5,7 +5,17 @@ export interface DeviceInfo {
   label: string;
 }
 
-const KEY = 'resume.device';
+/**
+ * Profile: lets two frames in one browser act as two separate devices (used by /demo).
+ * A frame named "resume-profile-b" gets its own device id, IndexedDB and channels.
+ * window.name survives in-frame navigation, unlike a query parameter.
+ */
+export const PROFILE = typeof window !== 'undefined' && window.name.startsWith('resume-profile-') ? window.name.slice('resume-profile-'.length) : '';
+
+/** Namespace a storage key by profile. */
+export const pkey = (base: string) => (PROFILE ? `${base}.${PROFILE}` : base);
+
+const KEY = pkey('resume.device');
 
 export function uid(prefix = ''): string {
   const bytes = crypto.getRandomValues(new Uint8Array(9));

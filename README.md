@@ -35,6 +35,8 @@ capture, sync and conflict rule, plus a dashboard builder that uses it.
 | L7 Actions | half-filled Share dialog; offline Share/Publish/Delete | re-checked on the server: permission + preconditions, exactly once |
 
 ## Key features
+- **Two-device demo at `/demo`**: a real laptop and a real tablet side by side in one browser window (each frame has its own device id and IndexedDB), with guided steps: work, cut the network, pick up the tablet, make a conflict.
+- **Layer lights**: seven indicators in the top bar show which layers hold state and flash as each one is captured.
 - **Resume Card** on any device: what you were doing, where, with what unsaved changes. *Resume exactly / Data only / Start fresh.*
 - **Crash and close recovery** on the same device, automatically.
 - **Offline editing** with a visible outbox; reconnect merges everything.

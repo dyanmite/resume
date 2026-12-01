@@ -36,12 +36,12 @@ export function mergeWorkflow(
   remote: WizardState | null,
 ): { result: WizardState | null; branched: boolean; reason: string } {
   if (!remote) return { result: local, branched: false, reason: 'no remote workflow' };
-  if (!local || local.dashId !== remote.dashId) return { result: clampStep(remote), branched: false, reason: 'remote only' };
+  if (!local || local.dashId !== remote.dashId) return { result: clampStep(remote), branched: false, reason: 'wizard taken from the other device' };
   if (local.data.kind && remote.data.kind && local.data.kind !== remote.data.kind)
     return { result: null, branched: true, reason: `different widget types (${local.data.kind} vs ${remote.data.kind})` };
   const l = clampStep(local);
   const r = clampStep(remote);
-  if (r.step > l.step) return { result: r, branched: false, reason: `remote is further (step ${r.step} > ${l.step})` };
-  if (l.step > r.step) return { result: l, branched: false, reason: `local is further (step ${l.step} > ${r.step})` };
-  return { result: r.updatedAt >= l.updatedAt ? r : l, branched: false, reason: 'same step, newest wins' };
+  if (r.step > l.step) return { result: r, branched: false, reason: `the other device was further along (step ${r.step} vs ${l.step})` };
+  if (l.step > r.step) return { result: l, branched: false, reason: `this device was further along (step ${l.step} vs ${r.step})` };
+  return { result: r.updatedAt >= l.updatedAt ? r : l, branched: false, reason: 'same step on both, kept the newer inputs' };
 }

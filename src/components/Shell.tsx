@@ -69,21 +69,66 @@ export function RestoreDriver() {
   return null;
 }
 
-function describe(s: SessionSnapshot, dashTitle: (id: string) => string | null) {
-  const lines: { k: string; v: string }[] = [];
-  const dashId = s.ui?.dashId ?? s.workflow?.dashId ?? s.action?.dashId;
-  if (s.nav) lines.push({ k: 'Page', v: dashId ? (dashTitle(dashId) ?? s.nav.path) : 'Dashboards list' });
-  if (s.workflow) lines.push({ k: 'Workflow', v: `Add widget · step ${s.workflow.step}/4 ${STEPS[s.workflow.step - 1].label}` });
-  const nd = Object.keys(s.drafts).length;
-  if (nd) lines.push({ k: 'Unsaved', v: `${nd} change${nd > 1 ? 's' : ''}: ${Object.values(s.drafts).map((d) => `“${d.value}”`).join(', ')}`.slice(0, 90) });
-  if (s.ui?.selectedWidget) lines.push({ k: 'Selected', v: s.ui.selectedWidget });
-  const nc = Object.keys(s.compute).length;
-  if (nc) lines.push({ k: 'Cached', v: `${nc} computation${nc > 1 ? 's' : ''} (reused if inputs match)` });
-  if (s.action) lines.push({ k: 'Half-done', v: `Share · ${s.action.recipients.length} recipient(s), not sent` });
-  return lines;
+export const LAYERS: [string, string][] = [
+  ['L1', 'Document'],
+  ['L2', 'Drafts'],
+  ['L3', 'Workflow'],
+  ['L4', 'UI / selection'],
+  ['L5', 'Navigation'],
+  ['L6', 'Computations'],
+  ['L7', 'Actions'],
+];
+
+/** Seven indicator lights: which layers hold state, and a flash each time one is captured. */
+export function LayerStrip({ onOpen }: { onOpen: (layer: string) => void }) {
+  const engine = useEngine();
+  useNow(5000);
+  const s = engine.session;
+  const has: Record<string, boolean> = {
+    L1: engine.allOps.length > 0,
+    L2: Object.keys(s.drafts).length > 0,
+    L3: !!s.workflow,
+    L4: !!(s.ui.selectedWidget || s.ui.panel),
+    L5: !!s.nav,
+    L6: Object.keys(s.compute).length > 0,
+    L7: !!s.action || engine.outbox.length > 0,
+  };
+  return (
+    <div className="strip" role="group" aria-label="State layers">
+      <span className="strip-label">Capture</span>
+      {LAYERS.map(([k, name]) => {
+        const t = engine.pulses[k];
+        return (
+          <button
+            key={`${k}-${t ?? 0}`}
+            className={`led ${has[k] ? 'has' : ''} ${t ? 'fired' : ''}`}
+            onClick={() => onOpen(k)}
+            title={`${k} ${name}${t ? ` · captured ${ago(t)}` : ''}`}
+            aria-label={`${k} ${name}${has[k] ? ', holds state' : ''}`}
+          >
+            {k.slice(1)}
+          </button>
+        );
+      })}
+    </div>
+  );
 }
 
-/** The Resume Card: shown when another device has a newer working state. */
+function describe(s: SessionSnapshot, dashTitle: (id: string) => string | null, widgetTitle: (id: string) => string) {
+  const rows: { layer: string; k: string; v: string }[] = [];
+  const dashId = s.ui?.dashId ?? s.workflow?.dashId ?? s.action?.dashId;
+  if (s.nav) rows.push({ layer: 'L5', k: 'Page', v: dashId ? (dashTitle(dashId) ?? s.nav.path) : 'Dashboards list' });
+  if (s.workflow) rows.push({ layer: 'L3', k: 'Workflow', v: `Add widget · step ${s.workflow.step}/4 ${STEPS[s.workflow.step - 1].label}` });
+  const drafts = Object.values(s.drafts);
+  if (drafts.length) rows.push({ layer: 'L2', k: 'Unsaved', v: drafts.map((d) => `“${d.value}”`).join(', ').slice(0, 80) });
+  if (s.ui?.selectedWidget) rows.push({ layer: 'L4', k: 'Selected', v: widgetTitle(s.ui.selectedWidget) });
+  const nc = Object.keys(s.compute).length;
+  if (nc) rows.push({ layer: 'L6', k: 'Cached', v: `${nc} computation${nc > 1 ? 's' : ''}, reused if inputs match` });
+  if (s.action) rows.push({ layer: 'L7', k: 'Half-done', v: `Share to ${s.action.recipients.length} people, not sent` });
+  return rows;
+}
+
+/** The Resume Card, styled as a transfer slip: from which device, to this one, carrying what. */
 export function ResumeCard() {
   const engine = useEngine();
   const now = useNow(5000);
@@ -92,8 +137,9 @@ export function ResumeCard() {
   const model = engine.model;
   const title = (id: string) => model.dashboards[id]?.title ?? null;
   const widgetTitle = (id: string) => Object.values(model.dashboards).flatMap((d) => d.widgets).find((w) => w.id === id)?.title ?? id;
-  const lines = describe(s, title).map((l) => (l.k === 'Selected' ? { ...l, v: widgetTitle(l.v) } : l));
+  const rows = describe(s, title, widgetTitle);
   const { notes } = translateUi(s.ui ?? {}, s.deviceKind, engine.kind);
+  const sameDevice = s.device === engine.device.id;
 
   // The sentence the problem statement asks for: "You were editing this dashboard,
   // at this exact workflow stage, with these unsaved changes."
@@ -105,27 +151,42 @@ export function ResumeCard() {
   else if (s.action) parts.push('halfway through sharing it');
   if (nDrafts) parts.push(`with ${nDrafts} unsaved change${nDrafts > 1 ? 's' : ''}`);
   const headline = dash ? `You were editing ${dash}${parts.length ? ', ' + parts.join(', ') : ''}.` : 'You were working on another device.';
+
   return (
-    <section className="resume-card" role="dialog" aria-label="Resume where you left off">
-      <div className="mono small muted">
-        From {s.deviceLabel}
-        {s.device === engine.device.id ? '' : ` (${s.deviceKind})`} ·{ago(s.updatedAt, now)} · {clock(s.updatedAt)}
+    <section className="slip" role="dialog" aria-label="Resume where you left off">
+      <header className="slip-head">
+        <span>Resume</span>
+        <span>
+          {clock(s.updatedAt)} · {ago(s.updatedAt, now)}
+        </span>
+      </header>
+      <div className="slip-route">
+        <div className="end">
+          <span className="cap">From</span>
+          <strong>{s.deviceLabel}</strong>
+          <span className="cap">{sameDevice ? 'same device' : s.deviceKind}</span>
+        </div>
+        <div className="wire" aria-hidden="true">
+          <span />
+        </div>
+        <div className="end to">
+          <span className="cap">To</span>
+          <strong>{sameDevice ? 'this tab' : engine.device.label}</strong>
+          <span className="cap">this {engine.kind}</span>
+        </div>
       </div>
-      <h2>{headline}</h2>
-      <ul className="checklist mono">
-        {lines.map((l) => (
-          <li key={l.k}>
-            <span className="k">{l.k}</span>
-            <span>{l.v}</span>
+      <h2 className="slip-title">{headline}</h2>
+      <ol className="slip-rows">
+        {rows.map((r) => (
+          <li key={r.k}>
+            <span className="lcode">{r.layer}</span>
+            <span className="k">{r.k}</span>
+            <span className="v">{r.v}</span>
           </li>
         ))}
-      </ul>
-      {notes.length > 0 && (
-        <p className="muted small">
-          Adapted for this {engine.kind}: {notes.join(' · ')}
-        </p>
-      )}
-      <div className="row">
+      </ol>
+      {notes.length > 0 && <p className="slip-note">Adapts to this {engine.kind}: {notes.join(' · ')}</p>}
+      <footer className="slip-actions">
         <button className="btn primary" autoFocus onClick={() => engine.applyRestore(s, 'remote')}>
           Resume exactly
         </button>
@@ -135,12 +196,12 @@ export function ResumeCard() {
         <button className="btn ghost" onClick={() => engine.dismissOffer()}>
           Start fresh
         </button>
-      </div>
+      </footer>
     </section>
   );
 }
 
-/** After a restore: what came back, from where, how faithfully, and what changed meanwhile. */
+/** After a restore: a report of what came back, checked on screen, field by field. */
 export function RestoreNotice({ onDetails }: { onDetails: () => void }) {
   const engine = useEngine();
   const [hidden, setHidden] = useState<number | null>(null);
@@ -149,42 +210,70 @@ export function RestoreNotice({ onDetails }: { onDetails: () => void }) {
   const total = fidelityTotal(r.fidelity);
   const head =
     r.mode === 'remote'
-      ? `Resumed from ${r.from.deviceLabel}`
+      ? `from ${r.from.deviceLabel}`
       : r.recoveredFromServer
-        ? 'Local data was cleared. Recovered this device’s session from the server'
+        ? 'from the server (local data was cleared)'
         : engine.uncleanShutdown
-          ? 'Recovered after an unexpected close'
-          : 'Resumed where you left off';
+          ? 'after an unexpected close'
+          : 'where you left off';
+  const segments: boolean[] = (r.fidelity ?? []).flatMap((row) => [...Array(row.restored).fill(true), ...Array(row.captured - row.restored).fill(false)]);
   return (
-    <section className="notice" role="status" aria-live="polite">
-      <div className="row between">
-        <strong>{head}</strong>
+    <section className="report" role="status" aria-live="polite">
+      <header className="report-head">
+        <div>
+          <span className="cap">Restored</span> <strong>{head}</strong>
+        </div>
         <button className="btn ghost small" onClick={() => setHidden(r.at)}>
           Dismiss
         </button>
-      </div>
-      <div className="mono small">
-        {total ? (
-          <>
-            Fidelity <b className={total.pct === 100 ? 'ok-text' : 'warn-text'}>{total.pct}%</b> ({total.restored}/{total.captured} fields checked on screen)
-          </>
-        ) : (
-          'Checking what was restored…'
-        )}
-      </div>
-      {r.notes.length > 0 && <div className="small muted">{r.notes.join(' · ')}</div>}
+      </header>
+      {total ? (
+        <>
+          <div className="meter" aria-hidden="true">
+            {segments.map((ok, i) => (
+              <i key={i} className={ok ? 'ok' : 'miss'} style={{ animationDelay: `${i * 45}ms` }} />
+            ))}
+          </div>
+          <div className="score">
+            <span>
+              Fidelity <b className={total.pct === 100 ? 'ok-text' : 'warn-text'}>{total.pct}%</b>
+            </span>
+            <span className="muted">
+              {total.restored}/{total.captured} fields checked on screen
+            </span>
+          </div>
+          <ul className="report-rows">
+            {r.fidelity!.map((row, i) => {
+              const [code, ...rest] = row.layer.split(' ');
+              return (
+                <li key={row.layer} style={{ animationDelay: `${i * 70}ms` }}>
+                  <span className="lcode">{code}</span>
+                  <span>{rest.join(' ')}</span>
+                  <span className="mono">
+                    {row.restored}/{row.captured}
+                  </span>
+                  <span className={row.missing.length ? 'warn-text mono' : 'ok-text mono'}>{row.missing.length ? `missing ${row.missing.join(', ')}` : '✓'}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      ) : (
+        <div className="score muted">Checking the page against what was captured…</div>
+      )}
+      {r.notes.length > 0 && <p className="report-note">{r.notes.join(' · ')}</p>}
       {r.sinceYouLeft.length > 0 && (
-        <div className="small">
-          Since you left:{' '}
-          {r.sinceYouLeft.map((x) => `${engine.label(x.device)} changed ${x.widgets.length} widget${x.widgets.length > 1 ? 's' : ''}`).join('; ')} (highlighted).
-        </div>
+        <p className="report-note since">
+          Since you left: {r.sinceYouLeft.map((x) => `${engine.label(x.device)} changed ${x.widgets.length} widget${x.widgets.length > 1 ? 's' : ''}`).join('; ')}. Highlighted on the canvas.
+        </p>
       )}
       <button className="link small" onClick={onDetails}>
-        Show details in the Inspector
+        Open the full report in the Inspector
       </button>
     </section>
   );
 }
+
 
 export function SyncPill() {
   const engine = useEngine();
@@ -199,11 +288,11 @@ export function SyncPill() {
   else if (engine.status === 'reconnecting') text = 'Reconnecting…';
   else if (engine.status === 'saving') text = 'Saving…';
   if (blocked.length) {
-    state = 'conflict';
+    state = 'alert';
     text = `${blocked.length} action${blocked.length > 1 ? 's' : ''} need${blocked.length > 1 ? '' : 's'} you`;
   }
   if (conflicts) {
-    state = 'conflict';
+    state = 'alert';
     text = `${conflicts} conflict${conflicts > 1 ? 's' : ''} — review`;
   }
   return (
@@ -383,9 +472,8 @@ export function ChaosPanel({ onClose }: { onClose: () => void }) {
 }
 
 type Tab = 'layers' | 'events' | 'fidelity' | 'metrics';
-export function Inspector({ tab, setTab, onClose }: { tab: Tab; setTab: (t: Tab) => void; onClose: () => void }) {
+export function Inspector({ tab, setTab, onClose, layer, setLayer }: { tab: Tab; setTab: (t: Tab) => void; onClose: () => void; layer: string; setLayer: (l: string) => void }) {
   const engine = useEngine();
-  const [layer, setLayer] = useState('L1');
   const s = engine.session;
   const ref = useRef<HTMLDivElement>(null);
   const layers: Record<string, unknown> = {
@@ -493,14 +581,14 @@ export function Inspector({ tab, setTab, onClose }: { tab: Tab; setTab: (t: Tab)
   );
 }
 
-export function TopBar({ onInspector, onChaos }: { onInspector: () => void; onChaos: () => void }) {
+export function TopBar({ onInspector, onChaos, onLayer }: { onInspector: () => void; onChaos: () => void; onLayer: (l: string) => void }) {
   const engine = useEngine();
   const loc = useLocation();
   const dashId = loc.pathname.split('/d/')[1];
   const dash = dashId ? engine.model.dashboards[dashId] : null;
   return (
     <header className="topbar">
-      <div className="row">
+      <div className="row crumbs">
         <Link to="/" className="brand">
           Resume
         </Link>
@@ -515,14 +603,15 @@ export function TopBar({ onInspector, onChaos }: { onInspector: () => void; onCh
           </>
         )}
       </div>
-      <div className="row">
+      <LayerStrip onOpen={onLayer} />
+      <div className="row tools">
         <SyncPill />
         <DevicesMenu />
-        <button className="btn ghost" onClick={onInspector} title="Ctrl+.">
-          Inspector
+        <button className="tool" onClick={onInspector} title="Inspector (Ctrl+.)">
+          Inspector <kbd>Ctrl .</kbd>
         </button>
-        <button className="btn ghost" onClick={onChaos} title="Ctrl+Shift+K">
-          Chaos
+        <button className="tool" onClick={onChaos} title="Chaos panel (Ctrl+Shift+K)">
+          Chaos <kbd>Ctrl ⇧ K</kbd>
         </button>
       </div>
     </header>

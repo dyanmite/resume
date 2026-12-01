@@ -5,6 +5,7 @@ import { PropertiesPanel, ShareDialog } from '../components/Panels';
 import { Wizard } from '../components/Wizard';
 import { useEngine, ago, useNow } from '../core/hooks';
 import type { Widget } from '../shared/doc';
+import { hlcTime } from '../shared/hlc';
 
 export function Editor() {
   const { dashId = '' } = useParams();
@@ -74,20 +75,27 @@ export function Editor() {
   return (
     <div className={`editor ${ui.panel ? 'with-panel' : ''}`}>
       <nav className="layers" aria-label="Widgets">
-        <div className="eyebrow">Widgets · {dash.widgets.length}</div>
+        <div className="rail-head">
+          <span className="eyebrow">Widgets</span>
+          <span className="eyebrow">{String(dash.widgets.length).padStart(2, '0')}</span>
+        </div>
         <ul>
-          {dash.widgets.map((w) => (
+          {dash.widgets.map((w, i) => (
             <li key={w.id}>
               <button className={w.id === ui.selectedWidget ? 'on' : ''} onClick={() => select(w)}>
-                <span className="kind mono">{w.kind}</span>
+                <span className="idx">{String(i + 1).padStart(2, '0')}</span>
                 <span className="ellipsis">{w.title}</span>
+                <span className="kind">{w.kind}</span>
               </button>
             </li>
           ))}
         </ul>
         {drafts.length > 0 && (
           <div className="drafts">
-            <div className="eyebrow warn-text">Unsaved changes · {drafts.length}</div>
+            <div className="rail-head">
+              <span className="eyebrow warn-text">Unsaved</span>
+              <span className="eyebrow warn-text">{String(drafts.length).padStart(2, '0')}</span>
+            </div>
             <ul>
               {drafts.map(([k, d]) => (
                 <li key={k} data-resume-key={`draft.${k}`} data-resume-value={d.value}>
@@ -108,6 +116,9 @@ export function Editor() {
       <main className="canvas" ref={canvasRef}>
         <header className="canvas-head">
           <div>
+            <div className="eyebrow head-meta">
+              Dashboard · {dash.widgets.length} widgets · last edit {engine.label(dash.lastDevice)}, {ago(hlcTime(dash.lastHlc), now)}
+            </div>
             <h1>{dash.title}</h1>
             <p className="muted">
               {dash.description}
@@ -144,7 +155,7 @@ export function Editor() {
           </div>
         )}
         <div className="grid">
-          {dash.widgets.map((w) => {
+          {dash.widgets.map((w, i) => {
             const hasConflict = conflicts.some((c) => c.target === w.id);
             const del = engine.outbox.find((i) => i.type === 'deleteWidget' && i.widgetId === w.id);
             const lit = (engine.highlights[w.id] ?? 0) > now;
@@ -159,9 +170,10 @@ export function Editor() {
                 onKeyDown={(e) => e.key === 'Enter' && select(w)}
               >
                 <header>
+                  <span className="idx">{String(i + 1).padStart(2, '0')}</span>
                   <span className="widget-title">{w.title}</span>
-                  <span className="mono small muted">
-                    {w.metric} · {w.region}
+                  <span className="wtag">
+                    {w.metric} · {w.groupBy} · {w.region}
                   </span>
                 </header>
                 <WidgetChart w={w} wide={w.size === 2} />

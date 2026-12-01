@@ -106,3 +106,13 @@ export function formatValue(metric: Metric, v: number): string {
   if (Math.abs(v) >= 1_000) return `$${(v / 1_000).toFixed(1)}k`;
   return `$${v.toLocaleString('en-US')}`;
 }
+
+/** Weekly series (13 weeks of Q3) for line charts: same data, finer grain. */
+export function weekly(metric: Metric, region: Region): number[] {
+  const weeks = new Array(14).fill(0);
+  for (const r of ledger()) {
+    if (region !== 'All' && r.region !== region) continue;
+    weeks[Math.floor(r.day / 7)] += r[metric];
+  }
+  return weeks.slice(0, 13); // week 14 is a 1-day stub
+}
