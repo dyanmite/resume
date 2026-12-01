@@ -14,7 +14,8 @@ async function device(browser: Browser, label: string, viewport = { width: 1440,
 
 async function open(page: Page, ws: string, path: string, label: string) {
   await page.goto(`/w/${ws}${path}?device=${encodeURIComponent(label)}`);
-  await expect(page.getByTestId('sync-pill')).toHaveText(/Synced|Saving/, { timeout: 15_000 });
+  await expect(page.getByTestId('sync-pill')).toHaveText(/Synced|conflict|need/, { timeout: 15_000 });
+  await expect(page.locator('.canvas, .table').first()).toBeVisible();
 }
 
 /** Close the Resume Card if this device was offered another device's state. */
@@ -47,7 +48,7 @@ test('1 · handoff: wizard step, inputs, drafts, cached computation and selectio
   await a.page.getByRole('button', { name: 'Add widget' }).first().click();
   await a.page.getByRole('button', { name: /^Bar/ }).click();
   await a.page.getByRole('button', { name: 'Next' }).click();
-  await a.page.getByText('Sales ledger').click();
+  await a.page.getByText('Sales ledger', { exact: true }).click();
   await a.page.getByRole('button', { name: 'Next' }).click();
   await a.page.locator('[data-resume-key="wf.title"]').fill('Refunds by region');
   await a.page.locator('[data-resume-key="wf.metric"]').selectOption('refunds');
@@ -59,7 +60,6 @@ test('1 · handoff: wizard step, inputs, drafts, cached computation and selectio
   // Laptop A loses its connection; Tablet B opens the workspace root.
   await a.ctx.setOffline(true);
   const b = await device(browser, 'Tablet B', { width: 1024, height: 1366 });
-  const t0 = Date.now();
   await open(b.page, ws, '', 'Tablet B');
   const card = b.page.getByRole('dialog', { name: 'Resume where you left off' });
   await expect(card).toContainText('From Laptop A');
@@ -72,7 +72,6 @@ test('1 · handoff: wizard step, inputs, drafts, cached computation and selectio
   await expect(b.page.locator('[data-cache-key="preview:d_q3apac"]')).toBeVisible();
   await expect(b.page.locator('.drafts')).toContainText('Orders by product (APAC, Q3)');
   await expect(b.page.getByRole('status').filter({ hasText: 'Fidelity' })).toContainText('Fidelity 100%');
-  test.info().annotations.push({ type: 'handoff_ms', description: String(Date.now() - t0) });
 });
 
 test('2 · offline edits are kept locally and reach the other device on reconnect', async ({ browser }) => {

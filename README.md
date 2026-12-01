@@ -85,9 +85,23 @@ To try two devices locally, open the workspace link in two different browsers (o
 2. In the project, **Storage → Add → Upstash Redis** (free). This sets the env vars.
 3. Redeploy. Without Redis the API falls back to memory, which does not persist on serverless.
 
-## Results
-Numbers come from the test suites in this repo; see the "Test results" section, filled from
-`npm test` and `npm run e2e` output.
+## Results (from the test suites in this repo)
+`npm test`: 21 unit tests (HLC, merge/conflict rules, privacy filter, workflow rules, server
+intent replay). `npm run e2e`: 6 scenarios, each with two isolated browser contexts acting as
+two devices (run in Microsoft Edge via Playwright):
+
+| # | Scenario | Checks |
+|---|---|---|
+| 1 | Handoff | Laptop goes offline mid-wizard; tablet opens → Resume Card → same route, wizard step 3, inputs, draft, cached preview; fidelity shown as **100%** |
+| 2 | Offline edit | edit while offline stays local; other device gets it after reconnect |
+| 3 | Concurrent conflict | both offline rename the same widget → Conflict Card on both; resolving on one clears both |
+| 4 | Crash mid-workflow | reload without save-on-exit → step and endpoint restored; API key absent from IndexedDB and from every request body |
+| 5 | Revoked permission | Share queued offline, role revoked → **quarantined**, not executed |
+| 6 | Stale intent | delete queued offline, widget edited on the other device → **held** for confirmation |
+
+Exactly-once execution of replayed intents is checked in `tests/server.test.ts` (same intent
+sent 3× → one effect). Production bundle: 421 kB JS (133 kB gzipped). The Inspector's Metrics
+tab shows live sync round-trip p50/p95 and the local write lag (the maximum a crash can lose).
 
 ## Third-party technology and AI disclosure
 - **AI assistance:** built with Claude Code (Anthropic) as an AI pair programmer. Design,

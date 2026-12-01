@@ -2,8 +2,8 @@ import react from '@vitejs/plugin-react';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { BadRequest, handleRole, handleSync } from './server/handler';
-import { MemoryStore } from './server/store';
+import { BadRequest, handleRole, handleSync } from './server/handler.js';
+import { MemoryStore } from './server/store.js';
 
 /** Serves /api/* from the same handlers Vercel uses, with an in-memory store. */
 function devApi(): Plugin {

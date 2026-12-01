@@ -79,7 +79,7 @@ export function preview(metric: Metric, groupBy: GroupBy, region: Region) {
   const values: number[] = [];
   for (const r of ledger()) {
     if (region !== 'All' && r.region !== region) continue;
-    if (r.orders === 0) continue;
+    if (r.orders === 0 || r[metric] === 0) continue; // e.g. median refund per order, over orders that had refunds
     const per = r[metric] / r.orders;
     for (let i = 0; i < r.orders; i++) values.push(per * (0.7 + ((i * 7919) % 61) / 100));
   }

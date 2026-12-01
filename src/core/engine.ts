@@ -119,6 +119,8 @@ export class Engine {
   private decided = false;
   private dismissed: string | null = null;
   private crashed = false;
+  /** Device class, updated only on visible resizes (background tabs can report odd sizes). */
+  kind = deviceKind();
 
   private constructor(readonly ws: string) {
     this.device = getDevice();
@@ -140,7 +142,7 @@ export class Engine {
     return {
       device: this.device.id,
       deviceLabel: this.device.label,
-      deviceKind: deviceKind(),
+      deviceKind: this.kind,
       updatedAt: 0,
       hlc: this.clock.tick(),
       nav: null,
@@ -176,7 +178,7 @@ export class Engine {
     this.uncleanShutdown = localStorage.getItem(`resume.open.${this.ws}`) === '1';
     const own = m.get('session') as SessionSnapshot | undefined;
     if (own) {
-      this.session = { ...own, deviceLabel: this.device.label, deviceKind: deviceKind() };
+      this.session = { ...own, deviceLabel: this.device.label, deviceKind: this.kind };
       this.bootSession = structuredClone(own);
     }
     localStorage.setItem(`resume.open.${this.ws}`, '1');
@@ -191,6 +193,9 @@ export class Engine {
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') void this.persistNow();
       else this.requestSync(0);
+    });
+    window.addEventListener('resize', () => {
+      if (document.visibilityState === 'visible' && window.innerWidth > 0) this.kind = deviceKind();
     });
     window.addEventListener('online', () => this.requestSync(0));
     window.addEventListener('offline', () => this.setStatus('offline'));
@@ -294,7 +299,7 @@ export class Engine {
     next.updatedAt = Date.now();
     next.hlc = this.clock.tick();
     next.deviceLabel = this.device.label;
-    next.deviceKind = deviceKind();
+    next.deviceKind = this.kind;
     this.session = scrubValue(next);
     this.sessionSeq += 1;
     if (msg) this.log(layer, msg);
@@ -392,12 +397,17 @@ export class Engine {
   private setStatus(s: SyncStatus) {
     if (this.status !== s) {
       this.status = s;
-      this.log('sync', `Status: ${s}`);
+      if (s === 'offline' || s === 'reconnecting' || this.status === 'offline' || this.status === 'reconnecting') this.log('sync', `Status: ${s}`);
       this.notify();
     }
   }
 
   requestSync(delay = 150) {
+    // Honest pill: unsent local changes mean 'Saving…' until the server acknowledges them.
+    if (this.status === 'synced' && this.unsyncedCount > 0) {
+      this.status = 'saving';
+      this.notify();
+    }
     if (this.syncTimer) clearTimeout(this.syncTimer);
     this.syncTimer = setTimeout(() => void this.sync(), delay);
   }
@@ -566,7 +576,7 @@ export class Engine {
   }
 
   applyRestore(snap: SessionSnapshot, mode: 'self' | 'remote') {
-    const kind = deviceKind();
+    const kind = this.kind;
     const { ui, notes } = translateUi(snap.ui ?? {}, snap.deviceKind, kind);
     let wfNote: string | null = null;
     this.updateSession(

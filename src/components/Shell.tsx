@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { deviceKind, renameDevice } from '../core/device';
+import { renameDevice } from '../core/device';
 import { fidelityTotal, verifyRestore } from '../core/fidelity';
 import { ago, clock, useEngine, useNow } from '../core/hooks';
 import { translateUi } from '../core/translate';
@@ -93,7 +93,7 @@ export function ResumeCard() {
   const title = (id: string) => model.dashboards[id]?.title ?? null;
   const widgetTitle = (id: string) => Object.values(model.dashboards).flatMap((d) => d.widgets).find((w) => w.id === id)?.title ?? id;
   const lines = describe(s, title).map((l) => (l.k === 'Selected' ? { ...l, v: widgetTitle(l.v) } : l));
-  const { notes } = translateUi(s.ui ?? {}, s.deviceKind, deviceKind());
+  const { notes } = translateUi(s.ui ?? {}, s.deviceKind, engine.kind);
   return (
     <section className="resume-card" role="dialog" aria-label="Resume where you left off">
       <div className="mono small muted">
@@ -110,7 +110,7 @@ export function ResumeCard() {
       </ul>
       {notes.length > 0 && (
         <p className="muted small">
-          Adapted for this {deviceKind()}: {notes.join(' · ')}
+          Adapted for this {engine.kind}: {notes.join(' · ')}
         </p>
       )}
       <div className="row">
@@ -472,7 +472,7 @@ export function Inspector({ tab, setTab, onClose }: { tab: Tab; setTab: (t: Tab)
               <tr><td>Local write lag (last / max)</td><td>{engine.metrics.lastWriteLagMs} ms / {engine.metrics.maxWriteLagMs} ms — the most work a crash can lose</td></tr>
               <tr><td>Ops in log</td><td>{engine.allOps.length}</td></tr>
               <tr><td>Session snapshot size</td><td>{new Blob([JSON.stringify(s)]).size} bytes</td></tr>
-              <tr><td>Device</td><td>{engine.device.id} · {deviceKind()}</td></tr>
+              <tr><td>Device</td><td>{engine.device.id} · {engine.kind}</td></tr>
             </tbody>
           </table>
         </div>
