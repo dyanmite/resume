@@ -44,7 +44,8 @@ export async function handleSync(store: Store, body: SyncRequest, now = Date.now
   const incoming = Array.isArray(body.ops) ? body.ops.slice(0, 500) : [];
   const intents = Array.isArray(body.intents) ? body.intents.slice(0, 50) : [];
 
-  if (await store.claimSeed(ws)) await store.appendOps(ws, seedOps());
+  // Only a device with an empty cursor can be seeing a brand-new workspace (saves a Redis call per sync).
+  if (since === 0 && (await store.claimSeed(ws))) await store.appendOps(ws, seedOps());
 
   if (incoming.length) {
     // Defence in depth: scrub again on the server, and force the sender's device id.

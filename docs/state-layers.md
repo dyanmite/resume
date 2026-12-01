@@ -55,6 +55,15 @@ own session (crash/close). "Since you left" lists edits by other devices after t
 anchor=widget id), never pixels; CSS decides side panel vs sheet; phone skips focusing a
 field so the keyboard doesn't pop up.
 
+**Multi-tab** (`onTabMessage`, `checkOtherTab` in engine.ts). Tabs of one device share IndexedDB
+and talk over a `BroadcastChannel`: document ops reach the other tabs instantly (even offline),
+and each session change is announced. When you return to an older tab, it offers the newer
+tab's place in the Resume Card instead of silently jumping.
+
+**Adaptive sync** (`syncEvery`). Poll every 2 s while you are active, 10 s when idle for a
+minute, 30 s when the tab is hidden; unsent work is always flushed within 2 s. This keeps the
+free Redis quota safe when judges leave tabs open.
+
 **Fidelity score** (`src/core/fidelity.ts`). After a restore, we check the *rendered page*
 (route, wizard step attribute, input values, `aria-selected`, open panel, anchor in viewport,
 focused element, cache hash) against what was captured. Score = restored ÷ captured.
@@ -73,4 +82,6 @@ UI intent across devices, validating queued intents on replay, and *measuring* r
   (those merge when A reconnects).
 - Single user per workspace, no login: the workspace code is the access key (demo scope).
 - Offline *page loads* need the production build (service worker); `npm run dev` has none.
-- Multi-tab on the same device is not coordinated.
+- Two tabs that both stay offline and both edit keep separate unsent lists; each tab sends its own.
+- The server re-reads the op log to check queued deletes and never compacts it: fine for demo
+  workspaces (hundreds of ops), would need snapshots/compaction at real scale.

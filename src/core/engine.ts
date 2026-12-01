@@ -119,6 +119,12 @@ export class Engine {
   private decided = false;
   private dismissed: string | null = null;
   private crashed = false;
+  private channel: BroadcastChannel | null = null;
+  private readonly tabId = uid('tab_');
+  /** Newest session written by another tab of this device. */
+  otherTab: SessionSnapshot | null = null;
+  private lastActivity = Date.now();
+  private lastSyncStart = 0;
   /** Device class, updated only on visible resizes (background tabs can report odd sizes). */
   kind = deviceKind();
 
@@ -190,21 +196,97 @@ export class Engine {
       localStorage.setItem(`resume.open.${this.ws}`, '0');
     };
     window.addEventListener('pagehide', flush);
+    const onVisible = () => {
+      this.lastActivity = Date.now();
+      this.checkOtherTab();
+      this.requestSync(0);
+    };
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') void this.persistNow();
-      else this.requestSync(0);
+      else onVisible();
     });
+    window.addEventListener('focus', onVisible);
     window.addEventListener('resize', () => {
       if (document.visibilityState === 'visible' && window.innerWidth > 0) this.kind = deviceKind();
     });
     window.addEventListener('online', () => this.requestSync(0));
     window.addEventListener('offline', () => this.setStatus('offline'));
-    this.interval = setInterval(() => void this.sync(), 2000);
+
+    // Multi-tab: tabs of the same device share IndexedDB; this channel keeps them live.
+    if ('BroadcastChannel' in window) {
+      this.channel = new BroadcastChannel(`resume-${this.ws}`);
+      this.channel.onmessage = (e: MessageEvent) => this.onTabMessage(e.data);
+    }
+
+    // Adaptive sync: the timer ticks every second, but a tick only syncs when it is due.
+    this.interval = setInterval(() => {
+      if (Date.now() - this.lastSyncStart >= this.syncEvery()) void this.sync();
+    }, 1000);
     void this.sync();
+  }
+
+  /**
+   * How often to poll the server:
+   *  - 2 s while the user is active (any change in the last 60 s)
+   *  - 10 s when idle
+   *  - 30 s when the tab is hidden (other tabs or devices are not watching this one)
+   * Unsent local work is always flushed within 2 s.
+   */
+  syncEvery(): number {
+    if (this.unsyncedCount > 0) return 2000;
+    if (document.visibilityState === 'hidden') return 30_000;
+    return Date.now() - this.lastActivity < 60_000 ? 2000 : 10_000;
+  }
+
+  // ---------- multi-tab ----------
+
+  private onTabMessage(msg: { type: 'ops'; ops: DocOp[] } | { type: 'session'; session: SessionSnapshot; tab: string }) {
+    if (msg.type === 'ops') {
+      let changed = false;
+      for (const op of msg.ops) {
+        this.clock.receive(op.hlc);
+        if (applyOp(this.doc, op)) {
+          this.allOps.push(op);
+          changed = true;
+        }
+      }
+      if (changed) {
+        this.mat = null;
+        this.notify();
+      }
+    } else if (msg.type === 'session' && msg.tab !== this.tabId) {
+      this.otherTab = msg.session;
+      if (document.visibilityState === 'visible' && document.hasFocus()) return;
+      this.notify();
+    }
+  }
+
+  private broadcast(msg: unknown) {
+    try {
+      this.channel?.postMessage(msg);
+    } catch {
+      /* channel closed */
+    }
+  }
+
+  /** When this tab comes back to the front, offer the newer place from another tab. */
+  private checkOtherTab() {
+    const o = this.otherTab;
+    if (!o || this.offer || o.updatedAt <= this.session.updatedAt || !meaningful(o)) return;
+    const sameView =
+      o.nav?.path === this.session.nav?.path &&
+      o.workflow?.step === this.session.workflow?.step &&
+      o.ui?.selectedWidget === this.session.ui?.selectedWidget &&
+      JSON.stringify(o.drafts) === JSON.stringify(this.session.drafts);
+    if (sameView) return;
+    this.offer = { ...o, deviceLabel: 'another tab on this device' };
+    this.log('restore', 'Another tab moved on: offering its place');
+    this.notify();
   }
 
   dispose() {
     if (this.interval) clearInterval(this.interval);
+    this.channel?.close();
   }
 
   // ---------- subscription (React reads through useSyncExternalStore) ----------
@@ -261,6 +343,8 @@ export class Engine {
     this.pending.push(op);
     this.mat = null;
     void this.db.ops.put(op);
+    this.lastActivity = Date.now();
+    this.broadcast({ type: 'ops', ops: [op] });
     void this.db.kv.put({ key: 'pendingIds', value: this.pending.map((o) => o.id) });
     this.log('L1', `${target}.${field} = ${JSON.stringify(op.value).slice(0, 40)}`);
     this.notify();
@@ -301,6 +385,8 @@ export class Engine {
     next.deviceLabel = this.device.label;
     next.deviceKind = this.kind;
     this.session = scrubValue(next);
+    this.lastActivity = Date.now();
+    this.broadcast({ type: 'session', session: this.session, tab: this.tabId });
     this.sessionSeq += 1;
     if (msg) this.log(layer, msg);
     this.schedulePersist();
@@ -352,6 +438,7 @@ export class Engine {
   queueIntent(i: Pick<Intent, 'type' | 'dashId' | 'widgetId' | 'payload' | 'assumes' | 'needs'>) {
     const intent: Intent = { ...i, key: uid('in_'), createdAt: Date.now(), device: this.device.id, status: 'pending' };
     this.outbox.push(scrubValue(intent));
+    this.lastActivity = Date.now();
     this.log('L7', `Queued ${i.type}${this.isOnline() ? '' : ' (offline: will run on reconnect)'}`);
     this.schedulePersist();
     this.notify();
@@ -423,6 +510,7 @@ export class Engine {
       return;
     }
     this.inflight = true;
+    this.lastSyncStart = Date.now();
     const ops = [...this.pending];
     const seq = this.sessionSeq;
     const body: SyncRequest = {
@@ -475,6 +563,7 @@ export class Engine {
     if (fresh.length) {
       this.mat = null;
       await this.db.ops.bulkPut(fresh);
+      this.broadcast({ type: 'ops', ops: fresh });
       const others = fresh.filter((o) => o.device !== 'seed' && o.device !== this.device.id);
       for (const o of others) if (o.target !== 'dash') this.highlights[o.target] = Date.now() + 1800;
       if (others.length) this.log('L1', `Merged ${others.length} change(s) from ${[...new Set(others.map((o) => this.label(o.device)))].join(', ')}`);

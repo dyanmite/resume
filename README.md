@@ -38,6 +38,7 @@ capture, sync and conflict rule, plus a dashboard builder that uses it.
 - **Resume Card** on any device: what you were doing, where, with what unsaved changes. *Resume exactly / Data only / Start fresh.*
 - **Crash and close recovery** on the same device, automatically.
 - **Offline editing** with a visible outbox; reconnect merges everything.
+- **Multiple tabs** on one device stay live with each other (BroadcastChannel), even offline.
 - **Conflict Card** for real concurrent edits: both values, both devices, you choose.
 - **Intent outbox**: queued deletes are *held* if someone edited the widget meanwhile; actions are *quarantined* if your role was revoked; nothing runs twice.
 - **Device translation**: state is stored as intent, not pixels.
@@ -87,8 +88,8 @@ To try two devices locally, open the workspace link in two different browsers (o
 
 ## Results (from the test suites in this repo)
 `npm test`: 21 unit tests (HLC, merge/conflict rules, privacy filter, workflow rules, server
-intent replay). `npm run e2e`: 6 scenarios, each with two isolated browser contexts acting as
-two devices (run in Microsoft Edge via Playwright):
+intent replay). `npm run e2e`: 7 scenarios, each with two isolated browser contexts acting as
+two devices (run in Microsoft Edge via Playwright; scenario 7 uses two tabs of one device):
 
 | # | Scenario | Checks |
 |---|---|---|
@@ -98,6 +99,7 @@ two devices (run in Microsoft Edge via Playwright):
 | 4 | Crash mid-workflow | reload without save-on-exit → step and endpoint restored; API key absent from IndexedDB and from every request body |
 | 5 | Revoked permission | Share queued offline, role revoked → **quarantined**, not executed |
 | 6 | Stale intent | delete queued offline, widget edited on the other device → **held** for confirmation |
+| 7 | Two tabs | with the network off, an edit in tab 1 appears in tab 2; returning to tab 2 offers tab 1's wizard step and draft |
 
 Exactly-once execution of replayed intents is checked in `tests/server.test.ts` (same intent
 sent 3× → one effect). Production bundle: 421 kB JS (133 kB gzipped). The Inspector's Metrics

@@ -94,12 +94,24 @@ export function ResumeCard() {
   const widgetTitle = (id: string) => Object.values(model.dashboards).flatMap((d) => d.widgets).find((w) => w.id === id)?.title ?? id;
   const lines = describe(s, title).map((l) => (l.k === 'Selected' ? { ...l, v: widgetTitle(l.v) } : l));
   const { notes } = translateUi(s.ui ?? {}, s.deviceKind, engine.kind);
+
+  // The sentence the problem statement asks for: "You were editing this dashboard,
+  // at this exact workflow stage, with these unsaved changes."
+  const dashId = s.ui?.dashId ?? s.workflow?.dashId ?? s.action?.dashId;
+  const dash = dashId ? title(dashId) : null;
+  const nDrafts = Object.keys(s.drafts).length;
+  const parts: string[] = [];
+  if (s.workflow) parts.push(`at step ${s.workflow.step} of 4 (${STEPS[s.workflow.step - 1].label}) of adding a widget`);
+  else if (s.action) parts.push('halfway through sharing it');
+  if (nDrafts) parts.push(`with ${nDrafts} unsaved change${nDrafts > 1 ? 's' : ''}`);
+  const headline = dash ? `You were editing ${dash}${parts.length ? ', ' + parts.join(', ') : ''}.` : 'You were working on another device.';
   return (
     <section className="resume-card" role="dialog" aria-label="Resume where you left off">
       <div className="mono small muted">
-        From {s.deviceLabel} ({s.deviceKind}) · {ago(s.updatedAt, now)} · {clock(s.updatedAt)}
+        From {s.deviceLabel}
+        {s.device === engine.device.id ? '' : ` (${s.deviceKind})`} ·{ago(s.updatedAt, now)} · {clock(s.updatedAt)}
       </div>
-      <h2>You were working on another device.</h2>
+      <h2>{headline}</h2>
       <ul className="checklist mono">
         {lines.map((l) => (
           <li key={l.k}>

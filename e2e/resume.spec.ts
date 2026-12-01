@@ -64,6 +64,7 @@ test('1 · handoff: wizard step, inputs, drafts, cached computation and selectio
   const card = b.page.getByRole('dialog', { name: 'Resume where you left off' });
   await expect(card).toContainText('From Laptop A');
   await expect(card).toContainText('step 3/4');
+  await expect(card.getByRole('heading')).toHaveText('You were editing Q3 Revenue — APAC, at step 3 of 4 (Configure) of adding a widget, with 1 unsaved change.');
   await card.getByRole('button', { name: 'Resume exactly' }).click();
 
   await expect(b.page).toHaveURL(new RegExp(`/w/${ws}/d/d_q3apac`));
@@ -208,4 +209,32 @@ test('6 · a queued delete is held when another device edited the widget meanwhi
   await expect(a.page.locator('.outbox')).toContainText('Edited on Tablet B');
   // The widget still exists everywhere.
   await expect(b.page.locator('[data-widget-id="w_refunds"]')).toBeVisible();
+});
+
+test('7 · two tabs on one device stay in step, even offline, and a tab offers the other tab’s newer place', async ({ browser }) => {
+  const ws = code();
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const t1 = await ctx.newPage();
+  await open(t1, ws, '/d/d_board_sep', 'Laptop A');
+  const t2 = await ctx.newPage();
+  await open(t2, ws, '', 'Laptop A');
+
+  // Offline: anything tab 2 sees must have come from tab 1 directly, not via the server.
+  await ctx.setOffline(true);
+  await t1.bringToFront();
+  await selectWidget(t1, 'Total orders');
+  await t1.locator('[data-resume-key="draft.w_board_orders:title"]').last().fill('Total orders (Q3)');
+  await t1.getByRole('button', { name: /^Apply/ }).click();
+  await t1.getByRole('button', { name: 'Add widget' }).first().click();
+  await t1.getByRole('button', { name: /^Line/ }).click();
+  await t1.getByRole('button', { name: 'Next' }).click();
+
+  await t2.bringToFront();
+  await t2.evaluate(() => window.dispatchEvent(new Event('focus')));
+  const card = t2.getByRole('dialog', { name: 'Resume where you left off' });
+  await expect(card).toContainText('another tab on this device');
+  await card.getByRole('button', { name: 'Resume exactly' }).click();
+  await expect(t2).toHaveURL(new RegExp('/d/d_board_sep'));
+  await expect(t2.locator('[data-wizard-step]')).toHaveAttribute('data-wizard-step', '2');
+  await expect(t2.locator('.canvas')).toContainText('Total orders (Q3)');
 });
