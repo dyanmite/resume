@@ -176,7 +176,7 @@ export function Editor() {
                     {w.metric} · {w.groupBy} · {w.region}
                   </span>
                 </header>
-                <WidgetChart w={w} wide={w.size === 2} />
+                <WidgetChart w={w} wide={w.size === 2 && engine.kind !== 'phone'} />
                 {(hasConflict || del || lit) && (
                   <footer className="mono small">
                     {hasConflict && <span className="tag danger">conflict</span>}

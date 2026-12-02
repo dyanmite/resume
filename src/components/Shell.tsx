@@ -361,8 +361,8 @@ export function DevicesMenu() {
   return (
     <div className="pill-wrap">
       <button className="btn ghost" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <span className="mono small">{engine.device.label}</span>
-        <span className="muted small"> · {others.length} other</span>
+        <span className="mono small dev-label">{engine.device.label} ·</span>
+        <span className="muted small dev-count">{others.length} other</span>
       </button>
       {open && (
         <div className="popover right" role="dialog" aria-label="Devices">

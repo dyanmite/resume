@@ -532,6 +532,35 @@ a.crumb:hover { color: var(--text); }
   .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 767px) {
+  /* top bar: brand never squeezed; device menu collapses to a count */
+  .topbar { padding: 0 10px; gap: 8px; }
+  .topbar .crumbs { flex-shrink: 0; }
+  .topbar .tools { min-width: 0; gap: 6px; }
+  .dev-label { display: none; }
+  .dev-count::before { content: 'Devices · '; }
+  .pill { padding: 0 9px; }
+  /* dashboards table becomes a list of cards */
+  .page { padding: 24px 14px; }
+  .table thead { display: none; }
+  .table, .table tbody, .table td { display: block; }
+  .table tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+  .table tr:last-child { border-bottom: 0; }
+  .table td { padding: 0; border: 0; font-size: 12px; color: var(--text-2); }
+  .table td:first-child { flex-basis: 100%; font-size: 15px; color: var(--text); margin-bottom: 2px; }
+  .table td:nth-child(2)::after { content: ' widgets'; }
+  .table td:nth-child(3)::after { content: ' ·'; }
+  .table td:last-child { margin-left: auto; }
+  /* widget chips: full titles, scroll sideways */
+  .layers li { flex: none; }
+  .layers li button .ellipsis { overflow: visible; }
+  .layers li button.on::before { left: 8px; right: 8px; top: auto; bottom: 2px; width: auto; height: 2px; }
+  .widget > header { grid-template-columns: auto 1fr; }
+  .wtag { display: none; }
+  .slip-route { gap: 8px; }
+  .slip-title { font-size: 17px; }
+  .slip-rows li { grid-template-columns: 30px 64px 1fr; }
+  .report-rows li { grid-template-columns: 30px 1fr auto 28px; }
+  .report-rows li > :last-child.warn-text { display: none; }
   .editor, .editor.with-panel { grid-template-columns: 1fr; }
   .layers { border-right: 0; border-bottom: 1px solid var(--border); padding: 10px; }
   .layers ul { flex-direction: row; overflow-x: auto; }
