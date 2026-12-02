@@ -4,6 +4,8 @@
 
 > Other apps sync your data. Resume syncs your place.
 
+**Live:** https://resume-dusky-nu-81.vercel.app · **Two-device demo:** https://resume-dusky-nu-81.vercel.app/demo
+
 Start building a dashboard on a laptop, lose the connection, pick up a tablet: Resume
 reconstructs the exact working state — the dashboard, the wizard step and its inputs,
 the unsaved edits, the selected widget, a cached calculation, a half-filled Share dialog —
