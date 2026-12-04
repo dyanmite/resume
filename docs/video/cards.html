@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Video cards</title>
+<!-- Title and end cards for the demo video. Render: node docs/video/render-cards.mjs -->
+<style>
+  @font-face { font-family: 'Instrument Sans'; font-weight: 400; src: url('../../node_modules/@fontsource/instrument-sans/files/instrument-sans-latin-400-normal.woff2'); }
+  @font-face { font-family: 'Instrument Sans'; font-weight: 600; src: url('../../node_modules/@fontsource/instrument-sans/files/instrument-sans-latin-600-normal.woff2'); }
+  @font-face { font-family: 'Instrument Serif'; font-weight: 400; font-style: normal; src: url('../../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2'); }
+  @font-face { font-family: 'Instrument Serif'; font-weight: 400; font-style: italic; src: url('../../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2'); }
+  @font-face { font-family: 'JetBrains Mono'; font-weight: 400; src: url('../../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2'); }
+  @font-face { font-family: 'JetBrains Mono'; font-weight: 500; src: url('../../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2'); }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #888; }
+  .card {
+    width: 1920px; height: 1080px; position: relative; overflow: hidden; margin-bottom: 20px;
+    background-color: #F6F5F1; color: #191917; font-family: 'Instrument Sans', sans-serif;
+    background-image: radial-gradient(circle at 1px 1px, #DDD9CF 1.4px, transparent 0); background-size: 28px 28px;
+    padding: 110px 140px;
+  }
+  .top { display: flex; justify-content: space-between; align-items: center; }
+  .brand { display: flex; align-items: center; gap: 22px; font-weight: 600; font-size: 40px; letter-spacing: -0.01em; }
+  .brand i { width: 28px; height: 28px; background: #FF4F00; border-radius: 5px; box-shadow: 8px 8px 0 #191917; }
+  .eyebrow { font: 500 22px 'JetBrains Mono', monospace; letter-spacing: .12em; text-transform: uppercase; color: #6B6960; }
+  h1 { font: 400 188px/0.92 'Instrument Serif', serif; letter-spacing: -0.03em; margin-top: 120px; }
+  .define { display: flex; align-items: baseline; gap: 28px; margin-top: 56px; padding: 26px 0; border-top: 2px solid #E2DFD7; border-bottom: 2px solid #E2DFD7; width: 1240px; font-size: 32px; color: #6B6960; }
+  .define em { font: italic 400 58px 'Instrument Serif', serif; color: #191917; }
+  .define .mono { font: 26px 'JetBrains Mono', monospace; color: #A3A096; }
+  .bottom { position: absolute; left: 140px; right: 140px; bottom: 100px; display: flex; justify-content: space-between; align-items: flex-end; }
+  .who { font-size: 34px; font-weight: 600; }
+  .who span { display: block; font: 24px 'JetBrains Mono', monospace; color: #6B6960; font-weight: 400; margin-top: 10px; }
+  .lights { display: flex; gap: 10px; }
+  .lights b { width: 54px; height: 54px; border-radius: 9px; display: grid; place-items: center; font: 500 22px 'JetBrains Mono', monospace; background: #EFEDE7; color: #191917; border: 2px solid #E2DFD7; }
+  .lights b.on { background: #FF4F00; border-color: #FF4F00; }
+
+  /* end card */
+  .end h2 { font: 400 136px/0.98 'Instrument Serif', serif; letter-spacing: -0.025em; margin-top: 110px; max-width: 1500px; }
+  .end h2 em { font-style: italic; }
+  .links { margin-top: 90px; display: grid; grid-template-columns: 200px 1fr; row-gap: 26px; font: 40px 'JetBrains Mono', monospace; }
+  .links dt { color: #A3A096; text-transform: uppercase; letter-spacing: .1em; font-size: 26px; padding-top: 10px; }
+  .links dd { margin: 0; color: #191917; }
+  .links dd b { color: #B83800; font-weight: 500; }
+  .note { font: 24px 'JetBrains Mono', monospace; color: #6B6960; }
+</style>
+</head>
+<body>
+
+<section class="card" id="title">
+  <div class="top">
+    <div class="brand"><i></i>Resume</div>
+    <div class="eyebrow">SNH'26 · Web Development · SNH-WD-01</div>
+  </div>
+  <h1>Websites that<br />resume themselves.</h1>
+  <div class="define">
+    <em>re·sume</em><span class="mono">/rɪˈzjuːm/ · verb</span><span>to continue after a pause, from where you left off.</span>
+  </div>
+  <div class="bottom">
+    <div class="who">Jash Trehan<span>StateSync Web · demo of the live app</span></div>
+    <div class="lights"><b class="on">1</b><b>2</b><b class="on">3</b><b>4</b><b class="on">5</b><b>6</b><b class="on">7</b></div>
+  </div>
+</section>
+
+<section class="card end" id="end">
+  <div class="top">
+    <div class="brand"><i></i>Resume</div>
+    <div class="eyebrow">SNH'26 · SNH-WD-01</div>
+  </div>
+  <h2>Other apps sync your data.<br /><em>Resume syncs your place.</em></h2>
+  <dl class="links">
+    <dt>Live</dt><dd>resume-dusky-nu-81.vercel.app</dd>
+    <dt>Demo</dt><dd>resume-dusky-nu-81.vercel.app<b>/demo</b></dd>
+    <dt>Source</dt><dd>github.com/dyanmite/resume</dd>
+  </dl>
+  <div class="bottom">
+    <div class="note">Built by Jash Trehan with Claude Code as an AI pair programmer · all footage is the real deployed app</div>
+  </div>
+</section>
+</body>
+</html>
