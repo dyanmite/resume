@@ -14,7 +14,7 @@ its own clip and join them; cuts are fine, but never fake or speed up what the a
   1. https://resume-dusky-nu-81.vercel.app (landing)
   2. https://resume-dusky-nu-81.vercel.app/demo (fresh: press **Reset** right before recording)
   3. A fresh workspace: on the landing page click **Open a workspace**, then open **Q3 Revenue — APAC**
-  4. The architecture PDF: open  (or from GitHub) in Chrome, page 1
+  4. The architecture PDF: drag `resume/docs/Resume-Architecture.pdf` into Chrome, page 1
 - **Optional, for scene 6:** a terminal in the `resume` folder with `npm test` typed, not run.
 - Do one silent practice run of scene 3. Speak slowly; pauses are fine.
 
