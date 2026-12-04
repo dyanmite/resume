@@ -14,7 +14,7 @@ its own clip and join them; cuts are fine, but never fake or speed up what the a
   1. https://resume-dusky-nu-81.vercel.app (landing)
   2. https://resume-dusky-nu-81.vercel.app/demo (fresh: press **Reset** right before recording)
   3. A fresh workspace: on the landing page click **Open a workspace**, then open **Q3 Revenue — APAC**
-  4. https://github.com/dyanmite/resume (README scrolled to the Architecture diagram)
+  4. The architecture PDF: open  (or from GitHub) in Chrome, page 1
 - **Optional, for scene 6:** a terminal in the `resume` folder with `npm test` typed, not run.
 - Do one silent practice run of scene 3. Speak slowly; pauses are fine.
 
@@ -76,7 +76,7 @@ untick **Cut network**. Click the red pill ("1 action needs you").
 
 ## Scene 6 — Under the hood (3:05–3:30) · tab 3, then tab 4
 **Do:** press **Ctrl+.** to open the Inspector. Click **L1**, then **L3**, then the **fidelity** tab.
-Switch to tab 4 and show the Architecture diagram. Optional: run `npm test` in the terminal.
+Switch to tab 4 (the PDF): show the diagram on page 1, then scroll to the results table on page 3. Optional: run `npm test` in the terminal.
 **Say:**
 > "The Inspector shows every layer live. Under the hood: hybrid logical clocks so edits order
 > correctly across devices, a per-field merge that detects real conflicts, a local-first engine

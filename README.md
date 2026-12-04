@@ -51,21 +51,10 @@ capture, sync and conflict rule, plus a dashboard builder that uses it.
 - **State Inspector** (`Ctrl+.`) and **Chaos Panel** (`Ctrl+Shift+K`): cut the network, add latency, crash the tab, wipe local data, revoke permission.
 
 ## Architecture
-```
- Browser (each device)                                    Vercel
-┌──────────────────────────────────────────────┐        ┌──────────────────────────────┐
-│ React UI  (dashboard builder, wizard, cards) │        │ POST /api/sync  (handler.ts) │
-│    │ updateSession / edit / queueIntent       │  HTTP  │  1 seed workspace once       │
-│ ┌──▼───────────── Engine (engine.ts) ──────┐ │ ─────► │  2 append ops                │
-│ │ L1 ops + HLC + conflict detection        │ │        │  3 store session snapshot    │
-│ │ L2–L7 session snapshot (privacy-scrubbed)│ │ ◄───── │  4 replay intents: role,     │
-│ │ outbox · restore · fidelity · translate  │ │        │    preconditions, once       │
-│ └──┬───────────────────────────────────────┘ │        │  5 return ops since cursor   │
-│    │ IndexedDB (Dexie) = source of truth     │        ├──────────────────────────────┤
-│ Service worker (Workbox): offline app shell  │        │ Upstash Redis: op log, sessions,│
-└──────────────────────────────────────────────┘        │ roles, executed intents        │
-                                                        └──────────────────────────────┘
-```
+![Resume architecture: two devices, each with the React UI, the engine and IndexedDB, syncing through one Vercel function backed by Upstash Redis](docs/architecture.png)
+
+**Full technical document (3 pages, with results):** [docs/Resume-Architecture.pdf](docs/Resume-Architecture.pdf)
+
 Details and the reasoning behind each rule: [docs/state-layers.md](docs/state-layers.md).
 
 ## Tech stack

@@ -8,3 +8,4 @@ dev-dist
 test-results
 playwright-report
 *.tsbuildinfo
+docs/.preview-page-*.png

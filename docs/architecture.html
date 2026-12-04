@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Resume — Technical architecture and results</title>
+<!-- Source for docs/Resume-Architecture.pdf. Render with: node docs/render-docs.mjs -->
+<style>
+  @font-face { font-family: 'Instrument Sans'; font-weight: 400; src: url('../node_modules/@fontsource/instrument-sans/files/instrument-sans-latin-400-normal.woff2'); }
+  @font-face { font-family: 'Instrument Sans'; font-weight: 500; src: url('../node_modules/@fontsource/instrument-sans/files/instrument-sans-latin-500-normal.woff2'); }
+  @font-face { font-family: 'Instrument Sans'; font-weight: 600; src: url('../node_modules/@fontsource/instrument-sans/files/instrument-sans-latin-600-normal.woff2'); }
+  @font-face { font-family: 'Instrument Serif'; font-weight: 400; src: url('../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2'); }
+  @font-face { font-family: 'JetBrains Mono'; font-weight: 400; src: url('../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2'); }
+  @font-face { font-family: 'JetBrains Mono'; font-weight: 500; src: url('../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2'); }
+
+  @page { size: A4; margin: 0; }
+  :root { --bg:#F6F5F1; --surface:#fff; --s2:#EFEDE7; --border:#E2DFD7; --bs:#CDC9BD; --text:#191917; --t2:#6B6960; --t3:#A3A096; --accent:#FF4F00; --at:#B83800; --ok:#1F8A4C; --warn:#B27A00; --danger:#D23B2E; --info:#2F5BD3;
+    --sans:'Instrument Sans',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace; --serif:'Instrument Serif',Georgia,serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #ddd; }
+  body { font: 10pt/1.45 var(--sans); color: var(--text); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { width: 210mm; height: 297mm; padding: 15mm 15mm 12mm; background: var(--bg); position: relative; overflow: hidden; margin: 0 auto 10mm; page-break-after: always; }
+  @media print { html, body { background: var(--bg); } .page { margin: 0; } }
+  .mono { font-family: var(--mono); }
+  .eyebrow { font: 500 7.5pt var(--mono); text-transform: uppercase; letter-spacing: .09em; color: var(--t2); }
+  h1 { font: 400 34pt/0.98 var(--serif); letter-spacing: -.02em; margin: 6mm 0 3mm; }
+  h2 { font: 400 19pt/1.05 var(--serif); letter-spacing: -.01em; margin: 0 0 3mm; }
+  h3 { font: 600 10.5pt var(--sans); margin: 0 0 1mm; letter-spacing: -.01em; }
+  p { margin: 0 0 2.5mm; }
+  .muted { color: var(--t2); }
+  .head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 3mm; border-bottom: 1px solid var(--border); }
+  .brand { font-weight: 600; font-size: 11pt; display: flex; align-items: center; gap: 2.5mm; }
+  .brand i { width: 3mm; height: 3mm; background: var(--accent); border-radius: .6mm; box-shadow: .9mm .9mm 0 var(--text); display: inline-block; }
+  .foot { position: absolute; left: 15mm; right: 15mm; bottom: 8mm; display: flex; justify-content: space-between; font: 7pt var(--mono); color: var(--t3); }
+  .lede { font-size: 11pt; color: var(--t2); max-width: 150mm; }
+  .lede b { color: var(--text); font-weight: 600; }
+  .links { display: flex; gap: 6mm; font: 8pt var(--mono); margin: 2mm 0 5mm; }
+  .links span b { color: var(--text); font-weight: 500; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 2.5mm; }
+  .diagram { padding: 4mm 4mm 3mm; }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .cap { font: 7.5pt var(--mono); color: var(--t2); margin-top: 2mm; display: flex; gap: 5mm; flex-wrap: wrap; }
+  .cap span::before { content: ''; display: inline-block; width: 2.4mm; height: 2.4mm; border-radius: .5mm; margin-right: 1.5mm; vertical-align: -.3mm; }
+  .cap .c1::before { background: var(--text); } .cap .c2::before { background: var(--accent); } .cap .c3::before { background: var(--s2); border: 1px solid var(--bs); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  table { width: 100%; border-collapse: collapse; }
+  .layers td, .layers th { padding: 2mm 2.5mm; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; font-size: 8.6pt; }
+  .layers th { font: 500 7pt var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--t2); background: var(--bg); }
+  .layers tr:last-child td { border-bottom: 0; }
+  .code { font: 500 7.5pt var(--mono); background: var(--text); color: #fff; border-radius: .8mm; padding: .5mm 1.4mm; white-space: nowrap; }
+  .code.o { background: var(--accent); color: var(--text); }
+  .seq { list-style: none; margin: 0; padding: 0; counter-reset: s; }
+  .seq li { display: grid; grid-template-columns: 8mm 1fr; gap: 2mm; padding: 1.6mm 0; border-top: 1px solid var(--border); font-size: 8.8pt; }
+  .seq li::before { counter-increment: s; content: counter(s, decimal-leading-zero); font: 500 8pt var(--mono); color: var(--at); }
+  .seq li b { font-weight: 600; }
+  .mech { padding: 2.4mm 3.2mm; }
+  .mech p { font-size: 8.2pt; color: var(--t2); margin: 0; }
+  .mech .tag { font: 500 7pt var(--mono); color: var(--at); text-transform: uppercase; letter-spacing: .08em; display: block; margin-bottom: 1mm; }
+  .res td, .res th { padding: 2.1mm 2.5mm; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; font-size: 8.6pt; }
+  .res th { font: 500 7pt var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--t2); background: var(--bg); }
+  .res tr:last-child td { border-bottom: 0; }
+  .pass { font: 500 7.5pt var(--mono); color: var(--ok); white-space: nowrap; }
+  .kv { display: grid; grid-template-columns: 24mm 1fr; gap: 1.6mm 4mm; font-size: 8.6pt; }
+  .kv dt { font: 500 7.5pt var(--mono); color: var(--t2); text-transform: uppercase; letter-spacing: .06em; padding-top: .4mm; }
+  .kv dd { margin: 0; }
+  .dark { background: #121211; color: #d8d6cf; border-radius: 2.5mm; padding: 3.5mm 4.5mm; font: 7.8pt/1.7 var(--mono); white-space: nowrap; }
+  .dark .ok { color: #6fd49a; } .dark .t { color: #6b6960; } .dark .o { color: #ff8a50; }
+  ul.plain { margin: 0; padding-left: 4mm; font-size: 8.6pt; }
+  ul.plain li { margin-bottom: 1.2mm; }
+  .section { margin-top: 5mm; }
+</style>
+</head>
+<body>
+
+<!-- ============================ PAGE 1 ============================ -->
+<section class="page">
+  <div class="head">
+    <div class="brand"><i></i>Resume</div>
+    <div class="eyebrow">SNH'26 · Web Development · SNH-WD-01 · Jash Trehan</div>
+  </div>
+  <h1>Technical architecture<br />and results</h1>
+  <p class="lede">Resume reconstructs a user's <b>exact working state</b> — not just saved data — across devices, crashes,
+  closed browsers and offline periods. State is split into <b>seven layers</b>, each captured locally first and merged by its
+  own rule. A small serverless relay keeps devices in step.</p>
+  <div class="links">
+    <span>live <b>resume-dusky-nu-81.vercel.app</b></span>
+    <span>demo <b>/demo</b></span>
+    <span>source <b>github.com/dyanmite/resume</b></span>
+  </div>
+
+  <div class="card diagram" id="diagram">
+    <svg viewBox="0 0 760 520" xmlns="http://www.w3.org/2000/svg" font-family="Instrument Sans, sans-serif">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#191917"/></marker>
+        <marker id="ao" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#FF4F00"/></marker>
+      </defs>
+      <style>
+        .frame { fill: #F6F5F1; stroke: #CDC9BD; }
+        .box { fill: #fff; stroke: #CDC9BD; }
+        .ink { fill: #191917; }
+        .soft { fill: #EFEDE7; stroke: #CDC9BD; }
+        .lbl { font: 600 12px 'Instrument Sans'; fill: #191917; }
+        .cap { font: 500 8.5px 'JetBrains Mono'; fill: #6B6960; letter-spacing: .08em; text-transform: uppercase; }
+        .m { font: 9.5px 'JetBrains Mono'; fill: #191917; }
+        .mm { font: 9px 'JetBrains Mono'; fill: #6B6960; }
+        .w { font: 600 12px 'Instrument Sans'; fill: #fff; }
+        .wm { font: 9.5px 'JetBrains Mono'; fill: #d8d6cf; }
+        .wo { font: 500 9.5px 'JetBrains Mono'; fill: #FF8A50; }
+        .wire { stroke: #191917; stroke-width: 1.4; fill: none; }
+        .wireo { stroke: #FF4F00; stroke-width: 1.4; fill: none; stroke-dasharray: 4 3; }
+      </style>
+
+      <!-- Device A -->
+      <rect class="frame" x="8" y="8" width="236" height="470" rx="10"/>
+      <text class="cap" x="22" y="30">Device A · laptop</text>
+      <rect class="box" x="22" y="42" width="208" height="54" rx="6"/>
+      <text class="lbl" x="34" y="62">React UI</text>
+      <text class="mm" x="34" y="78">editor · wizard · Resume Card</text>
+      <text class="mm" x="34" y="89">Inspector · Chaos panel</text>
+
+      <rect class="ink" x="22" y="108" width="208" height="196" rx="6"/>
+      <text class="w" x="34" y="128">Engine  src/core</text>
+      <text class="wo" x="34" y="148">L1</text><text class="wm" x="56" y="148">ops · HLC · per-field merge</text>
+      <text class="wo" x="34" y="166">L2–L7</text><text class="wm" x="72" y="166">session snapshot</text>
+      <text class="wo" x="34" y="184">L7</text><text class="wm" x="56" y="184">outbox of intents</text>
+      <text class="wo" x="34" y="202">N5</text><text class="wm" x="56" y="202">privacy scrub (keys, cards)</text>
+      <text class="wo" x="34" y="220">N2</text><text class="wm" x="56" y="220">device translation</text>
+      <text class="wo" x="34" y="238">N4</text><text class="wm" x="56" y="238">fidelity check on screen</text>
+      <line x1="34" y1="252" x2="218" y2="252" stroke="#2e2d2a"/>
+      <text class="wm" x="34" y="270">sync loop: 2 s active</text>
+      <text class="wm" x="34" y="284">10 s idle · 30 s hidden</text>
+
+      <rect class="box" x="22" y="316" width="208" height="52" rx="6"/>
+      <text class="lbl" x="34" y="336">IndexedDB  (Dexie)</text>
+      <text class="mm" x="34" y="352">source of truth on the device</text>
+      <text class="mm" x="34" y="362">write lag ≤ ~100 ms</text>
+
+      <rect class="soft" x="22" y="380" width="208" height="40" rx="6"/>
+      <text class="m" x="34" y="397">Service worker</text>
+      <text class="mm" x="34" y="410">app shell works offline</text>
+
+      <rect class="soft" x="22" y="430" width="208" height="38" rx="6"/>
+      <text class="m" x="34" y="446">Other tabs</text>
+      <text class="mm" x="34" y="459">BroadcastChannel, even offline</text>
+
+      <path class="wire" d="M126,96 L126,108" marker-end="url(#ah)"/>
+      <path class="wire" d="M126,304 L126,316" marker-end="url(#ah)"/>
+
+      <!-- Server -->
+      <rect class="frame" x="282" y="40" width="196" height="438" rx="10"/>
+      <text class="cap" x="296" y="62">Vercel · serverless</text>
+      <rect class="box" x="296" y="74" width="168" height="232" rx="6"/>
+      <text class="lbl" x="308" y="94">POST /api/sync</text>
+      <text class="m" x="308" y="116"><tspan fill="#B83800">1</tspan> seed new workspace once</text>
+      <text class="m" x="308" y="138"><tspan fill="#B83800">2</tspan> append device's ops</text>
+      <text class="m" x="308" y="160"><tspan fill="#B83800">3</tspan> store session snapshot</text>
+      <text class="m" x="308" y="182"><tspan fill="#B83800">4</tspan> replay intents:</text>
+      <text class="mm" x="320" y="196">· role still allowed?</text>
+      <text class="mm" x="320" y="208">· preconditions hold?</text>
+      <text class="mm" x="320" y="220">· already run? (once)</text>
+      <text class="m" x="308" y="244"><tspan fill="#B83800">5</tspan> return ops since</text>
+      <text class="m" x="320" y="258">cursor + all sessions</text>
+      <text class="mm" x="308" y="284">scrubs secrets again</text>
+      <text class="mm" x="308" y="296">server/handler.ts</text>
+
+      <rect class="ink" x="296" y="322" width="168" height="142" rx="6"/>
+      <text class="w" x="308" y="342">Upstash Redis</text>
+      <text class="wm" x="308" y="364">ops        append-only list</text>
+      <text class="wm" x="308" y="382">sessions   one per device</text>
+      <text class="wm" x="308" y="400">role       for replay checks</text>
+      <text class="wm" x="308" y="418">intent:*   SET NX = once</text>
+      <text class="wm" x="308" y="444" fill="#9a988f">free tier · Mumbai</text>
+      <path class="wire" d="M380,306 L380,322" marker-end="url(#ah)"/>
+
+      <!-- Device B -->
+      <rect class="frame" x="516" y="8" width="236" height="470" rx="10"/>
+      <text class="cap" x="530" y="30">Device B · tablet / phone</text>
+      <rect class="box" x="530" y="42" width="208" height="54" rx="6"/>
+      <text class="lbl" x="542" y="62">React UI</text>
+      <text class="mm" x="542" y="78">same app, adapted layout</text>
+      <text class="mm" x="542" y="89">side panel → sheet</text>
+      <rect class="ink" x="530" y="108" width="208" height="110" rx="6"/>
+      <text class="w" x="542" y="128">Engine  src/core</text>
+      <text class="wm" x="542" y="150">own device id + clock</text>
+      <text class="wm" x="542" y="168">offers Resume Card when</text>
+      <text class="wm" x="542" y="182">another device is newer</text>
+      <text class="wo" x="542" y="204">restore → translate → verify</text>
+      <rect class="box" x="530" y="230" width="208" height="44" rx="6"/>
+      <text class="lbl" x="542" y="250">IndexedDB</text>
+      <text class="mm" x="542" y="265">its own local copy</text>
+      <path class="wire" d="M634,96 L634,108" marker-end="url(#ah)"/>
+      <path class="wire" d="M634,218 L634,230" marker-end="url(#ah)"/>
+
+      <rect class="soft" x="530" y="290" width="208" height="176" rx="6"/>
+      <text class="cap" x="542" y="310">What crosses the wire</text>
+      <text class="m" x="542" y="330">▸ new doc ops (L1)</text>
+      <text class="m" x="542" y="348">▸ session snapshot (L2–L7)</text>
+      <text class="m" x="542" y="366">▸ pending intents (L7)</text>
+      <text class="m" x="542" y="390">◂ ops since cursor</text>
+      <text class="m" x="542" y="408">◂ other devices' sessions</text>
+      <text class="m" x="542" y="426">◂ intent results</text>
+      <text class="mm" x="542" y="452">never: passwords, API keys</text>
+
+      <!-- wires -->
+      <path class="wire" d="M230,200 C256,200 262,150 296,150" marker-end="url(#ah)" marker-start="url(#ah)"/>
+      <text class="mm" x="246" y="140" text-anchor="middle">HTTPS</text>
+      <path class="wire" d="M530,165 C500,165 496,150 464,150" marker-end="url(#ah)" marker-start="url(#ah)"/>
+      <text class="mm" x="497" y="140" text-anchor="middle">HTTPS</text>
+      <path class="wireo" d="M126,478 L126,500 L634,500 L634,478"/>
+      <text class="mm" x="380" y="514" text-anchor="middle" fill="#B83800">handoff: B restores A's place from the last synced snapshot</text>
+    </svg>
+    <div class="cap"><span class="c1">core component</span><span class="c2">handoff path</span><span class="c3">supporting piece</span></div>
+  </div>
+
+  <div class="grid2 section">
+    <div>
+      <h3>Local-first</h3>
+      <p class="muted" style="font-size:8.8pt">Every change lands in IndexedDB before anything else, so the app keeps working offline and survives a crash. The server is a relay and a durable log, not the source of truth.</p>
+    </div>
+    <div>
+      <h3>One endpoint, five steps</h3>
+      <p class="muted" style="font-size:8.8pt">Each sync sends what is new and receives what changed since the device's cursor. Replayed actions are checked against <i>current</i> permissions and state, and recorded so they run exactly once.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Resume · Technical architecture</span><span>1 / 3</span></div>
+</section>
+
+<!-- ============================ PAGE 2 ============================ -->
+<section class="page">
+  <div class="head">
+    <div class="brand"><i></i>Resume</div>
+    <div class="eyebrow">State model</div>
+  </div>
+  <h2 style="margin-top:6mm">Seven layers, seven merge rules</h2>
+  <p class="muted" style="font-size:9pt">The problem lists the state to keep: UI position, unsaved work, workflow stage, selected components, temporary calculations, navigation, permissions and partially completed actions. Each kind behaves differently when two devices disagree, so each gets its own rule.</p>
+  <div class="card" style="overflow:hidden">
+    <table class="layers">
+      <thead><tr><th style="width:13mm"></th><th style="width:30mm">Layer</th><th>Example in the app</th><th>Rule when devices disagree</th></tr></thead>
+      <tbody>
+        <tr><td><span class="code">L1</span></td><td><b>Document</b></td><td>widget titles, metrics, chart type</td><td>per-field, newest HLC wins; concurrent edits raise a <b>Conflict Card</b></td></tr>
+        <tr><td><span class="code">L2</span></td><td><b>Drafts</b></td><td>a title typed but not applied</td><td>never overwritten; carries the version it started from</td></tr>
+        <tr><td><span class="code">L3</span></td><td><b>Workflow</b></td><td>Add-widget wizard, step 3 of 4</td><td>furthest <i>valid</i> step wins; ask if the two branched</td></tr>
+        <tr><td><span class="code">L4</span></td><td><b>UI / selection</b></td><td>selected widget, open panel, focus, scroll anchor</td><td>stored as intent, translated to the new device</td></tr>
+        <tr><td><span class="code">L5</span></td><td><b>Navigation</b></td><td>route and back stack</td><td>restored with the stack, so Back still works</td></tr>
+        <tr><td><span class="code">L6</span></td><td><b>Computations</b></td><td>preview total, median, p90</td><td>reused only if the input hash still matches</td></tr>
+        <tr><td><span class="code o">L7</span></td><td><b>Actions</b></td><td>half-filled Share; Share / Publish / Delete queued offline</td><td>re-checked on replay: permission, preconditions, exactly once</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid2 section">
+    <div>
+      <h2>A handoff, step by step</h2>
+      <ol class="seq">
+        <li><span><b>Capture.</b> Each change on Laptop A goes to IndexedDB within ~100 ms and is sent on the next sync (≤ 2 s while active).</span></li>
+        <li><span><b>Disconnect.</b> A loses its network. It keeps working; edits queue locally and the status pill says so.</span></li>
+        <li><span><b>Open B.</b> Tablet B syncs, sees A's newer session and shows the Resume Card: <i>"You were editing Q3 Revenue — APAC, at step 3 of 4, with 1 unsaved change."</i></span></li>
+        <li><span><b>Restore.</b> B merges each layer by its rule, translates the UI to its screen and navigates with the back stack.</span></li>
+        <li><span><b>Verify.</b> B checks the rendered page — route, step, inputs, selection, drafts, cache — and reports fidelity.</span></li>
+        <li><span><b>Reconnect.</b> A comes back, its offline edits merge, queued actions replay with checks, conflicts are shown.</span></li>
+      </ol>
+    </div>
+    <div>
+      <h2>Mechanisms</h2>
+      <div style="display:grid; gap:2.4mm">
+        <div class="card mech"><span class="tag">Hybrid logical clock</span><p>Wall time + counter + device id. Jumps past every timestamp it receives, so "after I saw it" always sorts later, even with a wrong device clock.</p></div>
+        <div class="card mech"><span class="tag">Conflict detection</span><p>Each edit stores the version it was based on. Two edits from different devices where neither saw the other are concurrent: both are kept and shown.</p></div>
+        <div class="card mech"><span class="tag">Intent outbox</span><p>Offline actions carry an idempotency key, the role they need and the state they assumed. Stale → held for the user; role revoked → quarantined.</p></div>
+        <div class="card mech"><span class="tag">Fidelity score</span><p>After restore, the page itself is checked against what was captured: restored fields ÷ captured fields, per layer.</p></div>
+        <div class="card mech"><span class="tag">Privacy-safe capture</span><p>Secret-named fields are dropped; values that look like keys, JWTs or Luhn-valid card numbers become [redacted], on the device and again on the server.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Resume · State model</span><span>2 / 3</span></div>
+</section>
+
+<!-- ============================ PAGE 3 ============================ -->
+<section class="page">
+  <div class="head">
+    <div class="brand"><i></i>Resume</div>
+    <div class="eyebrow">Results</div>
+  </div>
+  <h2 style="margin-top:6mm">Measured, not claimed</h2>
+  <p class="muted" style="font-size:9pt">Every scenario below is an automated browser test in <span class="mono">e2e/resume.spec.ts</span>. Each test opens two isolated browser contexts — two devices with separate storage — against the same server (scenario 7 uses two tabs of one device). Run with <span class="mono">npm run e2e</span>.</p>
+  <div class="card" style="overflow:hidden">
+    <table class="res">
+      <thead><tr><th style="width:8mm">#</th><th style="width:34mm">Scenario</th><th>What the test asserts</th><th style="width:16mm">Result</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">01</td><td><b>Handoff</b></td><td>Laptop offline mid-wizard; tablet's card shows the exact sentence; after resume: same route, step 3, inputs, draft, cached preview; fidelity 100%</td><td class="pass">PASS</td></tr>
+        <tr><td class="mono">02</td><td><b>Offline edit</b></td><td>Edit stays on the device while offline; reaches the other device after reconnect</td><td class="pass">PASS</td></tr>
+        <tr><td class="mono">03</td><td><b>Conflict</b></td><td>Both offline rename one widget; Conflict Card with both values on both devices; resolving on one clears both</td><td class="pass">PASS</td></tr>
+        <tr><td class="mono">04</td><td><b>Crash</b></td><td>Reload without save-on-exit; step and endpoint restored; API key absent from IndexedDB and from every request body</td><td class="pass">PASS</td></tr>
+        <tr><td class="mono">05</td><td><b>Revoked role</b></td><td>Share queued offline, role revoked meanwhile → quarantined with reason, not executed</td><td class="pass">PASS</td></tr>
+        <tr><td class="mono">06</td><td><b>Stale delete</b></td><td>Delete queued offline, widget edited on the other device → held for confirmation; widget still exists</td><td class="pass">PASS</td></tr>
+        <tr><td class="mono">07</td><td><b>Two tabs</b></td><td>Network off: edit in tab 1 appears in tab 2; returning to tab 2 offers tab 1's wizard step and draft</td><td class="pass">PASS</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted" style="font-size:8.6pt; margin-top:2.5mm">Plus <b style="color:var(--text)">21 unit tests</b> (<span class="mono">npm test</span>): clock ordering, merge convergence in any order, conflict and resolution, idempotent ops, privacy filter, workflow rules, and the server's seeding, relay, exactly-once replay, quarantine, held deletes and server-side scrubbing.</p>
+
+  <div class="grid2 section">
+    <div>
+      <h2>Checked on the live deployment</h2>
+      <div class="dark">
+        <div><span class="t">02 Dec</span>  /demo handoff → <span class="ok">100% (13/13)</span></div>
+        <div><span class="t">02 Dec</span>  conflict shown on both devices</div>
+        <div><span class="t">02 Dec</span>  intent sent 3× → <span class="ok">ran once</span></div>
+        <div><span class="t">02 Dec</span>  Windows laptop → Android phone</div>
+        <div><span class="t">04 Dec</span>  crash mid-wizard → <span class="ok">100% (6/6)</span></div>
+        <div><span class="t">04 Dec</span>  API key absent after crash</div>
+        <div><span class="t">04 Dec</span>  revoked role → <span class="o">quarantined</span></div>
+      </div>
+    </div>
+    <div>
+      <h2>Build and stack</h2>
+      <dl class="kv">
+        <dt>Frontend</dt><dd>React 19, Vite 8, React Router 7, hand-written CSS and SVG charts</dd>
+        <dt>Local storage</dt><dd>IndexedDB via Dexie; Workbox service worker (vite-plugin-pwa)</dd>
+        <dt>Server</dt><dd>Vercel serverless functions, Upstash Redis (free tier)</dd>
+        <dt>Own code</dt><dd>HLC, per-field merge, conflict detection, outbox, translation, fidelity, privacy filter</dd>
+        <dt>Bundle</dt><dd>JS 440.8 kB (139.0 kB gzip) · CSS 60.2 kB (22.3 kB gzip)</dd>
+        <dt>Tests</dt><dd>Vitest · Playwright (Microsoft Edge)</dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="grid2 section">
+    <div>
+      <h3>Known limits</h3>
+      <ul class="plain muted">
+        <li>B sees A's state as of A's last sync; A's offline edits merge on reconnect.</li>
+        <li>One user per workspace; the code is the access key (no login).</li>
+        <li>Op log not compacted yet: fine for demos, needs snapshots at scale.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Disclosure</h3>
+      <ul class="plain muted">
+        <li>Built 1–6 Dec 2026 with <b style="color:var(--text)">Claude Code</b> as an AI pair programmer.</li>
+        <li>Open-source libraries above; fonts SIL OFL; Vercel and Upstash.</li>
+        <li>Sales data is synthetic (fixed seed); team names are fictional.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Resume · Results — figures from the repo's test suites and the live site</span><span>3 / 3</span></div>
+</section>
+</body>
+</html>
