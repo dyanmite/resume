@@ -84,6 +84,9 @@ function Landing() {
             <br />
             the tablet.
           </h1>
+          <p className="define">
+            <span className="serif">re·sume</span> <span className="mono">/rɪˈzjuːm/ · verb</span> — to continue after a pause, from where you left off.
+          </p>
           <p className="lede">
             Other apps sync your data. Resume syncs your <em>place</em>: the wizard step, the edit you hadn’t applied, the widget you had selected, the share you were
             halfway through.
