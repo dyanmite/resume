@@ -6,7 +6,8 @@
 
 *re·sume* (verb): to continue after a pause, from where you left off. Resume is a state-reconstruction engine, not a CV builder.
 
-**Live:** https://resume-dusky-nu-81.vercel.app · **Two-device demo:** https://resume-dusky-nu-81.vercel.app/demo
+**Live:** https://resume-dusky-nu-81.vercel.app · **Two-device demo:** https://resume-dusky-nu-81.vercel.app/demo ·
+**Demo video (4:54):** https://youtu.be/QWZym7LqQbI
 
 Start building a dashboard on a laptop, lose the connection, pick up a tablet: Resume
 reconstructs the exact working state — the dashboard, the wizard step and its inputs,
