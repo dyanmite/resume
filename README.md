@@ -58,6 +58,8 @@ capture, sync and conflict rule, plus a dashboard builder that uses it.
 
 **Full technical document (3 pages, with results):** [docs/Resume-Architecture.pdf](docs/Resume-Architecture.pdf)
 
+**Submission deck (9 slides, SNH format):** [docs/Resume-Deck.pdf](docs/Resume-Deck.pdf)
+
 Details and the reasoning behind each rule: [docs/state-layers.md](docs/state-layers.md).
 
 ## Tech stack
@@ -98,7 +100,7 @@ two devices (run in Microsoft Edge via Playwright; scenario 7 uses two tabs of o
 | 7 | Two tabs | with the network off, an edit in tab 1 appears in tab 2; returning to tab 2 offers tab 1's wizard step and draft |
 
 Exactly-once execution of replayed intents is checked in `tests/server.test.ts` (same intent
-sent 3× → one effect). Production bundle: 421 kB JS (133 kB gzipped). The Inspector's Metrics
+sent 3× → one effect). Production bundle: 441 kB JS (139 kB gzipped). The Inspector's Metrics
 tab shows live sync round-trip p50/p95 and the local write lag (the maximum a crash can lose).
 
 ## Third-party technology and AI disclosure

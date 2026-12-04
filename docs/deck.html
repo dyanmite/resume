@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Resume — SNH'26 submission deck</title>
+<!-- Source for docs/Resume-Deck.pdf (follows the SNH'26 PPT format). Render with: node docs/render-docs.mjs -->
+<style>
+  @font-face { font-family: 'Instrument Sans'; font-weight: 400; src: url('../node_modules/@fontsource/instrument-sans/files/instrument-sans-latin-400-normal.woff2'); }
+  @font-face { font-family: 'Instrument Sans'; font-weight: 500; src: url('../node_modules/@fontsource/instrument-sans/files/instrument-sans-latin-500-normal.woff2'); }
+  @font-face { font-family: 'Instrument Sans'; font-weight: 600; src: url('../node_modules/@fontsource/instrument-sans/files/instrument-sans-latin-600-normal.woff2'); }
+  @font-face { font-family: 'Instrument Serif'; font-weight: 400; src: url('../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2'); }
+  @font-face { font-family: 'Instrument Serif'; font-weight: 400; font-style: italic; src: url('../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2'); }
+  @font-face { font-family: 'JetBrains Mono'; font-weight: 400; src: url('../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2'); }
+  @font-face { font-family: 'JetBrains Mono'; font-weight: 500; src: url('../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2'); }
+
+  @page { size: 1280px 720px; margin: 0; }
+  :root { --bg:#F6F5F1; --surface:#fff; --s2:#EFEDE7; --border:#E2DFD7; --bs:#CDC9BD; --text:#191917; --t2:#6B6960; --t3:#A3A096; --accent:#FF4F00; --at:#B83800; --ok:#1F8A4C;
+    --sans:'Instrument Sans',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace; --serif:'Instrument Serif',Georgia,serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #999; }
+  body { font: 17px/1.45 var(--sans); color: var(--text); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .slide { width: 1280px; height: 720px; padding: 44px 64px 40px; background: var(--bg); position: relative; overflow: hidden; margin: 0 auto 20px; page-break-after: always;
+    background-image: radial-gradient(circle at 1px 1px, #E4E1D8 1px, transparent 0); background-size: 22px 22px; }
+  @media print { html, body { background: var(--bg); } .slide { margin: 0; } }
+  .mono { font-family: var(--mono); }
+  .head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+  .brand { font-weight: 600; font-size: 18px; display: flex; align-items: center; gap: 10px; }
+  .brand i { width: 12px; height: 12px; background: var(--accent); border-radius: 2px; box-shadow: 4px 4px 0 var(--text); display: inline-block; }
+  .sec { font: 500 12px var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--t2); }
+  .sec b { color: var(--at); font-weight: 500; }
+  .foot { position: absolute; left: 64px; right: 64px; bottom: 22px; display: flex; justify-content: space-between; font: 11px var(--mono); color: var(--t3); }
+  h1 { font: 400 92px/0.95 var(--serif); letter-spacing: -.025em; margin: 0; }
+  h2 { font: 400 46px/1.02 var(--serif); letter-spacing: -.015em; margin: 26px 0 18px; }
+  h2 em, h1 em { font-style: italic; }
+  h3 { font: 600 17px var(--sans); margin: 0 0 6px; letter-spacing: -.01em; }
+  p { margin: 0 0 10px; }
+  .muted { color: var(--t2); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+  .pad { padding: 18px 20px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; }
+  .label { font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--t2); display: block; margin-bottom: 6px; }
+  .label.o { color: var(--at); }
+  ul.dots { margin: 0; padding: 0; list-style: none; }
+  ul.dots li { position: relative; padding-left: 18px; margin-bottom: 8px; font-size: 15.5px; }
+  ul.dots li::before { content: ''; position: absolute; left: 0; top: 8px; width: 7px; height: 7px; background: var(--accent); border-radius: 1.5px; }
+  ul.dots li b { font-weight: 600; }
+  .code { font: 500 12px var(--mono); background: var(--text); color: #fff; border-radius: 4px; padding: 2px 6px; white-space: nowrap; }
+  .code.o { background: var(--accent); color: var(--text); }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { padding: 9px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; font-size: 14.5px; }
+  th { font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--t2); background: var(--bg); }
+  tr:last-child td { border-bottom: 0; }
+  .pass { font: 500 12px var(--mono); color: var(--ok); }
+  .kv { display: grid; grid-template-columns: 190px 1fr; gap: 0; }
+  .kv dt, .kv dd { margin: 0; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 15px; }
+  .kv dt { font: 500 12px var(--mono); text-transform: uppercase; letter-spacing: .07em; color: var(--t2); padding-top: 11px; }
+  .kv dt:last-of-type, .kv dd:last-of-type { border-bottom: 0; }
+  .flow { display: grid; grid-template-columns: 1fr 34px 1fr 34px 1fr; align-items: stretch; }
+  .flow .arrow { display: grid; place-items: center; font: 22px var(--mono); color: var(--at); }
+  .flow .card h3 { display: flex; justify-content: space-between; }
+  .flow .card ol { margin: 8px 0 0; padding-left: 20px; font-size: 14.5px; }
+  .flow .card ol li { margin-bottom: 5px; }
+  .ink { background: var(--text); color: #EDEBE4; border-color: var(--text); }
+  .ink .label { color: #FF8A50; }
+  .ink .muted { color: #A9A69C; }
+  .steps { counter-reset: s; list-style: none; margin: 0; padding: 0; }
+  .steps li { display: grid; grid-template-columns: 34px 1fr; padding: 9px 0; border-top: 1px solid var(--border); font-size: 15px; }
+  .steps li::before { counter-increment: s; content: counter(s, decimal-leading-zero); font: 500 13px var(--mono); color: var(--at); padding-top: 2px; }
+  .steps li b { font-weight: 600; }
+  .info { display: grid; grid-template-columns: 220px 1fr; margin-top: 46px; width: 900px; border-top: 2px solid var(--text); }
+  .info dt, .info dd { margin: 0; padding: 15px 0; border-bottom: 1px solid var(--bs); }
+  .info dt { font: 500 13px var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--t2); padding-top: 19px; }
+  .info dd { font-size: 24px; font-weight: 500; }
+  .lights { display: flex; gap: 6px; }
+  .lights b { width: 30px; height: 30px; border-radius: 5px; display: grid; place-items: center; font: 500 12px var(--mono); background: var(--s2); border: 1px solid var(--border); }
+  .lights b.on { background: var(--accent); border-color: var(--accent); }
+  .quote { font: italic 400 30px/1.15 var(--serif); }
+  .big { font: 400 44px/1 var(--serif); }
+  .links dd { font-family: var(--mono); font-size: 17px; }
+  .links dd a { color: inherit; text-decoration: none; }
+  .links dd b { color: var(--at); font-weight: 500; }
+</style>
+</head>
+<body>
+
+<!-- ======================= 01 BASIC INFORMATION ======================= -->
+<section class="slide">
+  <div class="head"><div class="brand"><i></i>Resume</div><div class="sec"><b>01</b> · Basic information</div></div>
+  <div style="margin-top:58px">
+    <h1>Websites that<br /><em>resume themselves.</em></h1>
+  </div>
+  <dl class="info">
+    <dt>Full name</dt><dd>Jash Trehan</dd>
+    <dt>Track</dt><dd>Web Development</dd>
+    <dt>Project ID</dt><dd class="mono" style="font-size:22px">SNH-WD-01 · StateSync Web</dd>
+    <dt>Project title</dt><dd>Resume — websites that resume themselves</dd>
+  </dl>
+  <div style="position:absolute; right:64px; top:150px; text-align:right">
+    <div class="lights" style="justify-content:flex-end"><b class="on">1</b><b>2</b><b class="on">3</b><b>4</b><b class="on">5</b><b>6</b><b class="on">7</b></div>
+    <p class="muted mono" style="font-size:12px; margin-top:10px">re·sume /rɪˈzjuːm/ · verb · to continue from where you left off</p>
+  </div>
+  <div class="foot"><span>SNH'26 · SpectoV</span><span>1 / 9</span></div>
+</section>
+
+<!-- ======================= 02 PROBLEM & CONTEXT ======================= -->
+<section class="slide">
+  <div class="head"><div class="brand"><i></i>Resume</div><div class="sec"><b>02</b> · Problem &amp; context</div></div>
+  <h2>Web apps save your data.<br /><em>They lose your place.</em></h2>
+  <div class="grid2" style="gap:26px">
+    <div>
+      <div class="card pad" style="margin-bottom:16px">
+        <span class="label o">Problem statement</span>
+        <p style="margin:0; font-size:15.5px">When a tab crashes, the network drops, the browser closes or you switch device, apps keep the saved record but lose the <b>working state</b>: the wizard step, the half-typed edit, the selected item, the open panel, the calculation already run and the action you were about to take. Users rebuild their place by hand, and queued actions can run twice or on stale data.</p>
+      </div>
+      <div class="card pad">
+        <span class="label o">Mapped hackathon challenge</span>
+        <p style="margin:0; font-size:15.5px"><b>SNH-WD-01 — StateSync Web: Websites That Resume Themselves.</b> Reconstruct the exact working state across devices, crashes and offline periods: UI position, unsaved work, workflow stage, selection, temporary calculations, navigation, permissions and partly completed actions.</p>
+      </div>
+    </div>
+    <div>
+      <div class="card pad" style="margin-bottom:16px">
+        <span class="label o">Target users / stakeholders</span>
+        <ul class="dots">
+          <li><b>Knowledge workers</b> who move between laptop, tablet and phone (analysts, ops, finance)</li>
+          <li><b>Field and mobile staff</b> on unreliable connections</li>
+          <li><b>Product teams</b> who want "continue anywhere" without building it per app</li>
+        </ul>
+      </div>
+      <div class="card pad">
+        <span class="label o">Why it matters</span>
+        <ul class="dots">
+          <li><b>Lost time:</b> every interruption means re-finding the page, step and inputs</li>
+          <li><b>Lost or duplicated work:</b> unsaved edits vanish; retried actions run twice</li>
+          <li><b>Unsafe replays:</b> an offline action can fire after permissions or data changed</li>
+          <li><b>Trust:</b> users can't tell what was restored and what wasn't</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Resume · Problem &amp; context</span><span>2 / 9</span></div>
+</section>
+
+<!-- ======================= 03 SOLUTION OVERVIEW: architecture ======================= -->
+<section class="slide">
+  <div class="head"><div class="brand"><i></i>Resume</div><div class="sec"><b>03</b> · Solution overview · architecture</div></div>
+  <div style="display:grid; grid-template-columns: 640px 1fr; gap:30px; margin-top:22px">
+    <div class="card" style="padding:12px"><img src="architecture.png" alt="Architecture diagram" style="width:100%; display:block" /></div>
+    <div>
+      <h2 style="margin-top:4px; font-size:40px">Other apps sync your data. <em>Resume syncs your place.</em></h2>
+      <p class="muted" style="font-size:15.5px">A local-first engine that captures working state as <b style="color:var(--text)">seven layers</b>, each with its own capture, sync and conflict rule, plus a dashboard-builder app that uses it.</p>
+      <ol class="steps">
+        <li><span><b>Capture</b> every change to IndexedDB first (~100 ms)</span></li>
+        <li><span><b>Sync</b> through one Vercel function every 2 s while active</span></li>
+        <li><span><b>Offer</b> a Resume Card on the other device</span></li>
+        <li><span><b>Restore</b> each layer by its rule, translated to the device</span></li>
+        <li><span><b>Verify</b> the rendered page and show a fidelity score</span></li>
+      </ol>
+    </div>
+  </div>
+  <div class="foot"><span>Resume · Full technical document: docs/Resume-Architecture.pdf</span><span>3 / 9</span></div>
+</section>
+
+<!-- ======================= 03 SOLUTION OVERVIEW: layers, tech, built ======================= -->
+<section class="slide">
+  <div class="head"><div class="brand"><i></i>Resume</div><div class="sec"><b>03</b> · Solution overview · state model and build</div></div>
+  <h2>Seven layers, <em>seven merge rules</em></h2>
+  <div style="display:grid; grid-template-columns: 1.45fr 1fr; gap:26px">
+    <div class="card" style="overflow:hidden">
+      <table>
+        <thead><tr><th style="width:52px"></th><th style="width:140px">Layer</th><th>Rule when devices disagree</th></tr></thead>
+        <tbody>
+          <tr><td><span class="code">L1</span></td><td><b>Document</b></td><td>per-field merge; <b>Conflict Card</b> for real concurrent edits</td></tr>
+          <tr><td><span class="code">L2</span></td><td><b>Drafts</b></td><td>never overwritten; carried to the other device</td></tr>
+          <tr><td><span class="code">L3</span></td><td><b>Workflow</b></td><td>furthest <i>valid</i> wizard step wins</td></tr>
+          <tr><td><span class="code">L4</span></td><td><b>UI / selection</b></td><td>stored as intent; side panel → sheet on tablet</td></tr>
+          <tr><td><span class="code">L5</span></td><td><b>Navigation</b></td><td>route restored with its back stack</td></tr>
+          <tr><td><span class="code">L6</span></td><td><b>Computations</b></td><td>reused only if the input hash still matches</td></tr>
+          <tr><td><span class="code o">L7</span></td><td><b>Actions</b></td><td>re-checked on replay: permission, preconditions, once</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <div class="card pad" style="margin-bottom:16px">
+        <span class="label o">Key technologies</span>
+        <p style="margin:0; font-size:15px">TypeScript · React 19 · Vite 8 · React Router 7 · Dexie (IndexedDB) · Workbox service worker · Vercel functions · Upstash Redis · Vitest · Playwright</p>
+      </div>
+      <div class="card pad">
+        <span class="label o">Built during the hackathon (1–6 Dec)</span>
+        <ul class="dots" style="margin:0">
+          <li>Sync engine: hybrid logical clock, per-field merge, conflict detection</li>
+          <li>Intent outbox with server-side replay checks</li>
+          <li>Device translation, fidelity checker, privacy filter</li>
+          <li>Dashboard builder, Resume Card, Conflict Card, /demo page</li>
+          <li>Inspector, Chaos Panel, 21 unit + 7 browser tests</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Resume · All project code written 1–6 Dec 2026</span><span>4 / 9</span></div>
+</section>
+
+<!-- ======================= 04 TRACK: WEB DEVELOPMENT ======================= -->
+<section class="slide">
+  <div class="head"><div class="brand"><i></i>Resume</div><div class="sec"><b>04</b> · Track-specific · web development</div></div>
+  <h2 style="font-size:40px; margin-bottom:16px">Frontend → backend → database</h2>
+  <div class="flow">
+    <div class="card pad">
+      <h3>Frontend <span class="mono muted" style="font-size:11px; font-weight:400">browser</span></h3>
+      <p class="muted" style="font-size:14px; margin:0">React app + engine (<span class="mono">src/core</span>) + IndexedDB</p>
+      <ol>
+        <li>User action updates React state</li>
+        <li>Engine records it in its layer, scrubs secrets</li>
+        <li>Written to IndexedDB within ~100 ms</li>
+        <li>Sync every 2 s active · 10 s idle · 30 s hidden</li>
+      </ol>
+    </div>
+    <div class="arrow">→</div>
+    <div class="card pad ink">
+      <h3>Backend <span class="mono muted" style="font-size:11px; font-weight:400">POST /api/sync</span></h3>
+      <p class="muted" style="font-size:14px; margin:0">Vercel serverless function (<span class="mono">server/handler.ts</span>)</p>
+      <ol>
+        <li>Append the device's new ops</li>
+        <li>Store its session snapshot (L2–L7)</li>
+        <li>Replay intents: role → preconditions → once</li>
+        <li>Return ops since cursor + other sessions</li>
+      </ol>
+    </div>
+    <div class="arrow">→</div>
+    <div class="card pad">
+      <h3>Database <span class="mono muted" style="font-size:11px; font-weight:400">Upstash Redis</span></h3>
+      <p class="muted" style="font-size:14px; margin:0">Durable log and relay, not the source of truth</p>
+      <ol>
+        <li><span class="mono" style="font-size:13px">ops</span> append-only list</li>
+        <li><span class="mono" style="font-size:13px">sessions</span> one per device</li>
+        <li><span class="mono" style="font-size:13px">role</span> for replay checks</li>
+        <li><span class="mono" style="font-size:13px">intent:*</span> SET NX = exactly once</li>
+      </ol>
+    </div>
+  </div>
+  <div class="card pad" style="margin-top:20px">
+    <span class="label o">Key web functionalities</span>
+    <div class="grid3" style="gap:6px 26px">
+      <ul class="dots" style="margin:0"><li>Resume Card on any device</li><li>Crash and close recovery</li><li>Offline editing with an outbox</li></ul>
+      <ul class="dots" style="margin:0"><li>Conflict Card for concurrent edits</li><li>Held / quarantined actions</li><li>Two tabs in step (BroadcastChannel)</li></ul>
+      <ul class="dots" style="margin:0"><li>Responsive: laptop, tablet, phone</li><li>Installable PWA, offline app shell</li><li>Light and dark mode</li></ul>
+    </div>
+  </div>
+  <div class="foot"><span>Resume · Web application architecture</span><span>5 / 9</span></div>
+</section>
+
+<!-- ======================= 05 IMPACT & DEMO ======================= -->
+<section class="slide">
+  <div class="head"><div class="brand"><i></i>Resume</div><div class="sec"><b>05</b> · Impact &amp; demo summary</div></div>
+  <h2>Less rebuilding, <em>nothing run twice</em></h2>
+  <div class="grid3" style="grid-template-columns: 1fr 1.15fr 1.1fr">
+    <div class="card pad">
+      <span class="label o">Expected impact</span>
+      <ul class="dots" style="margin:0">
+        <li><b>Productivity:</b> continue on another device in one click instead of rebuilding the page, step and inputs</li>
+        <li><b>No lost work:</b> drafts and offline edits survive crashes and disconnects</li>
+        <li><b>Safety:</b> queued actions are re-checked before they run, and never run twice</li>
+        <li><b>Scale:</b> the engine is app-agnostic; one sync endpoint, stateless functions</li>
+      </ul>
+    </div>
+    <div class="card pad">
+      <span class="label o">Differentiators</span>
+      <ul class="dots" style="margin:0">
+        <li><b>Layered merge:</b> seven kinds of state, seven conflict rules, not one "last write wins"</li>
+        <li><b>Device translation:</b> state stored as intent, re-laid-out for the new screen</li>
+        <li><b>Intent outbox:</b> actions carry the role and state they assumed; held or quarantined if those changed</li>
+        <li><b>Fidelity score:</b> the restore is measured against the rendered page</li>
+        <li><b>Privacy-safe capture:</b> keys, tokens and card numbers never leave the field</li>
+      </ul>
+    </div>
+    <div class="card pad ink">
+      <span class="label">Demo flow — what to notice</span>
+      <ol class="steps" style="color:#EDEBE4">
+        <li style="border-color:#33322e"><span><b>/demo:</b> laptop and tablet side by side</span></li>
+        <li style="border-color:#33322e"><span>Laptop mid-wizard, step 3, unsaved title → <b>cut network</b></span></li>
+        <li style="border-color:#33322e"><span>Tablet: Resume Card names the exact place → <b>100% fidelity</b></span></li>
+        <li style="border-color:#33322e"><span>Both rename one widget offline → <b>Conflict Card</b> on both</span></li>
+        <li style="border-color:#33322e"><span>Crash the tab → step restored, API key absent</span></li>
+        <li style="border-color:#33322e"><span>Revoke role → queued Share <b>quarantined</b></span></li>
+      </ol>
+    </div>
+  </div>
+  <div class="foot"><span>Resume · Video: youtu.be/QWZym7LqQbI</span><span>6 / 9</span></div>
+</section>
+
+<!-- ======================= RESULTS ======================= -->
+<section class="slide">
+  <div class="head"><div class="brand"><i></i>Resume</div><div class="sec"><b>05</b> · Results — measured, not claimed</div></div>
+  <h2>Seven scenarios, <em>all passing</em></h2>
+  <div style="display:grid; grid-template-columns: 1.6fr 1fr; gap:26px">
+    <div class="card" style="overflow:hidden">
+      <table>
+        <thead><tr><th style="width:36px">#</th><th style="width:130px">Scenario</th><th>Automated browser test asserts</th><th style="width:60px"></th></tr></thead>
+        <tbody>
+          <tr><td class="mono">01</td><td><b>Handoff</b></td><td>tablet restores route, step 3, inputs, draft, cache; fidelity 100%</td><td class="pass">PASS</td></tr>
+          <tr><td class="mono">02</td><td><b>Offline edit</b></td><td>stays local offline; reaches other device on reconnect</td><td class="pass">PASS</td></tr>
+          <tr><td class="mono">03</td><td><b>Conflict</b></td><td>Conflict Card on both devices; resolving one clears both</td><td class="pass">PASS</td></tr>
+          <tr><td class="mono">04</td><td><b>Crash</b></td><td>step restored; API key absent from storage and requests</td><td class="pass">PASS</td></tr>
+          <tr><td class="mono">05</td><td><b>Revoked role</b></td><td>queued Share quarantined, not executed</td><td class="pass">PASS</td></tr>
+          <tr><td class="mono">06</td><td><b>Stale delete</b></td><td>held for confirmation; widget still exists</td><td class="pass">PASS</td></tr>
+          <tr><td class="mono">07</td><td><b>Two tabs</b></td><td>network off, edits still cross tabs</td><td class="pass">PASS</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <div class="card pad" style="margin-bottom:16px">
+        <div class="big">21 + 7</div>
+        <p class="muted" style="margin:6px 0 0; font-size:14.5px">unit tests (<span class="mono">npm test</span>) + two-device browser scenarios (<span class="mono">npm run e2e</span>, Playwright in Edge), all passing</p>
+      </div>
+      <div class="card pad" style="margin-bottom:16px">
+        <div class="big">3 → 1</div>
+        <p class="muted" style="margin:6px 0 0; font-size:14.5px">the same queued action sent three times runs once (<span class="mono">tests/server.test.ts</span>)</p>
+      </div>
+      <div class="card pad">
+        <div class="big">13 / 13</div>
+        <p class="muted" style="margin:6px 0 0; font-size:14.5px">fields restored in the /demo handoff on the live deployment (2 Dec)</p>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Resume · Every figure comes from the repo's tests or the live site</span><span>7 / 9</span></div>
+</section>
+
+<!-- ======================= WEB DEVELOPMENT CHECKLIST ======================= -->
+<section class="slide">
+  <div class="head"><div class="brand"><i></i>Resume</div><div class="sec"><b>Checklist</b> · Web development track</div></div>
+  <h2>The web stack, <em>point by point</em></h2>
+  <div class="grid2" style="gap:40px">
+    <dl class="kv">
+      <dt>Frontend</dt><dd>React 19, React Router 7, TypeScript, Vite 8; hand-written CSS design system and SVG charts</dd>
+      <dt>Backend</dt><dd>Vercel serverless functions (Node, TypeScript): <span class="mono" style="font-size:13px">/api/sync</span>, <span class="mono" style="font-size:13px">/api/role</span></dd>
+      <dt>Database</dt><dd>Upstash Redis (server); IndexedDB via Dexie (each device, source of truth)</dd>
+      <dt>APIs / third-party</dt><dd>Upstash Redis REST; browser APIs: IndexedDB, BroadcastChannel, Service Worker, Page Visibility</dd>
+      <dt>Auth &amp; authorization</dt><dd>No login: the workspace code is the access key. Roles (owner / editor / viewer) are checked on the server when queued actions replay</dd>
+    </dl>
+    <dl class="kv">
+      <dt>Hosting</dt><dd>Vercel (auto-deploy from GitHub main) + Upstash free tier, Mumbai region</dd>
+      <dt>Architecture</dt><dd>Local-first: device writes first, server is a relay and durable log; one sync endpoint, stateless functions</dd>
+      <dt>Performance</dt><dd>Local write ≤ ~100 ms; adaptive sync 2 / 10 / 30 s; offline app shell; JS 441 kB (139 kB gzip); sync p50/p95 live in the Inspector</dd>
+      <dt>Key libraries</dt><dd>Dexie, vite-plugin-pwa (Workbox), @upstash/redis, Vitest, Playwright, Fontsource</dd>
+      <dt>Own code</dt><dd>HLC, merge and conflict rules, outbox, device translation, fidelity checker, privacy filter</dd>
+    </dl>
+  </div>
+  <div class="foot"><span>Resume · Known limits: one user per workspace, op log not yet compacted</span><span>8 / 9</span></div>
+</section>
+
+<!-- ======================= LINKS ======================= -->
+<section class="slide">
+  <div class="head"><div class="brand"><i></i>Resume</div><div class="sec">Links &amp; disclosure</div></div>
+  <h1 style="margin-top:60px; font-size:80px">Other apps sync your data.<br /><em>Resume syncs your place.</em></h1>
+  <dl class="info links" style="width:1000px; margin-top:40px">
+    <dt>Live app</dt><dd><a href="https://resume-dusky-nu-81.vercel.app">resume-dusky-nu-81.vercel.app</a></dd>
+    <dt>Two devices</dt><dd><a href="https://resume-dusky-nu-81.vercel.app/demo">resume-dusky-nu-81.vercel.app<b>/demo</b></a></dd>
+    <dt>Source</dt><dd><a href="https://github.com/dyanmite/resume">github.com/dyanmite/resume</a></dd>
+    <dt>Video</dt><dd><a href="https://youtu.be/QWZym7LqQbI">youtu.be/QWZym7LqQbI</a></dd>
+  </dl>
+  <p class="muted mono" style="font-size:12px; margin-top:22px; max-width:1100px">Built 1–6 Dec 2026 by Jash Trehan with Claude Code (Anthropic) as an AI pair programmer. No AI model in the product. Sales data is synthetic (fixed seed); team names are fictional. Open-source libraries; fonts SIL OFL.</p>
+  <div class="foot"><span>SNH'26 · SNH-WD-01</span><span>9 / 9</span></div>
+</section>
+</body>
+</html>
